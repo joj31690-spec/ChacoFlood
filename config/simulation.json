@@ -1,0 +1,21 @@
+{
+  "domains": {
+    "yacuiba": {"label": "Yacuiba y entorno", "dem": "processed/elevation.tif"}
+  },
+  "rain_regions": {
+    "highlands": {
+      "ring": [[-63.94,-22.16],[-63.755,-22.10],[-63.735,-22.03],[-63.753,-21.85],[-63.94,-21.85],[-63.94,-22.16]],
+      "min_elevation_m": 750
+    },
+    "urban": {
+      "ring": [[-63.703,-22.048],[-63.667,-22.048],[-63.648,-22.013],[-63.653,-21.984],[-63.695,-21.990],[-63.703,-22.048]]
+    }
+  },
+  "max_frames": 60,
+  "max_job_seconds": 900,
+  "max_results_bytes": 8589934592,
+  "min_results_quota_bytes": 1048576,
+  "max_results_quota_bytes": 68719476736,
+  "disk_reserve_bytes": 2147483648,
+  "max_drainage_evaluations": 9
+}

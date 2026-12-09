@@ -1,0 +1,17 @@
+{
+  "domain_wgs84": [-63.94, -22.18, -63.52, -21.85],
+  "aoi_wgs84": [-63.735, -22.068, -63.625, -21.947],
+  "center_latlon": [-22.016, -63.677],
+  "crs": "EPSG:32720",
+  "cell_m": 30,
+  "source": {
+    "name": "ANADEM v1.0",
+    "url": "https://opentopography.s3.sdsc.edu/raster/ANADEM/ANADEM_be/anadem_v1_compressed_COG.tif",
+    "catalog": "https://portal.opentopography.org/raster?opentopoID=OTSDEM.082025.4674.1",
+    "doi": "https://doi.org/10.3390/rs16132321",
+    "credit": "Laipelt et al. · UFRGS / ANA · vía OpenTopography",
+    "license": "CC BY 4.0",
+    "vertical": "EGM2008, EPSG:3855",
+    "unit": "m"
+  }
+}

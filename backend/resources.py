@@ -1,0 +1,97 @@
+"""Resource limits for the local FastAPI launcher."""
+from functools import lru_cache
+import math
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+
+MAX_RANKS = MAX_THREADS = 128
+
+
+def read(path):
+    try:
+        return Path(path).read_text().strip()
+    except OSError:
+        return ''
+
+
+def cgroup_paths():
+    groups = {}
+    for line in read('/proc/self/cgroup').splitlines():
+        _, controllers, path = line.split(':',2)
+        groups.update((name,Path(path)) for name in controllers.split(','))
+    for line in read('/proc/self/mountinfo').splitlines():
+        left,right = line.split(' - ',1)
+        fs,_,options = right.split()
+        if fs not in ('cgroup','cgroup2'):
+            continue
+        local_root,mount = map(Path,left.split()[3:5])
+        for name in ([''] if fs=='cgroup2' else options.split(',')):
+            group = groups.get(name)
+            if group is None:
+                continue
+            directory = mount/group.relative_to(local_root) if group.is_relative_to(local_root) else mount
+            while directory.is_relative_to(mount):
+                yield name,directory
+                if directory==mount:
+                    break
+                directory = directory.parent
+
+
+def local_mpi_flags(banner):
+    return ['--mca','plm','isolated'] if banner and re.search(r'Open MPI\) [1-4]\.',banner) else ['--host','localhost']
+
+
+@lru_cache(maxsize=8)
+def mpi_info(launcher, affinity):
+    if not launcher:
+        return None, None
+    try:
+        env = dict(os.environ, LC_ALL='C')
+        result = subprocess.run([launcher,'--version'],capture_output=True,text=True,timeout=4,env=env)
+        banner = result.stdout.splitlines()[0] if result.returncode==0 and result.stdout else None
+        if not banner or 'Open MPI' not in banner:
+            return banner, None
+        args = [launcher, *local_mpi_flags(banner), '-np','1','--bind-to','none','--nooversubscribe',
+                '--display-allocation','/bin/true']
+        result = subprocess.run(args,capture_output=True,text=True,timeout=5,env=env)
+        slots = re.findall(r'\bslots\s*=\s*(\d+)',result.stdout+'\n'+result.stderr)
+        return banner, int(slots[0]) if result.returncode==0 and len(slots)==1 else None
+    except (OSError,subprocess.TimeoutExpired):
+        return None,None
+
+
+def available_resources():
+    affinity = sorted(os.sched_getaffinity(0)) if hasattr(os,'sched_getaffinity') else list(range(os.cpu_count() or 1))
+    budgets, memory = [], []
+    for name,path in cgroup_paths():
+        if not name:
+            quota = read(path/'cpu.max').split()
+            if len(quota)==2 and all(v.isdigit() for v in quota) and int(quota[1])>0:
+                budgets.append(int(quota[0])/int(quota[1]))
+            maximum, current = read(path/'memory.max'), read(path/'memory.current')
+        elif name=='cpu':
+            quota, period = read(path/'cpu.cfs_quota_us'), read(path/'cpu.cfs_period_us')
+            if quota.isdigit() and period.isdigit() and int(period)>0:
+                budgets.append(int(quota)/int(period))
+            continue
+        elif name=='memory':
+            maximum, current = read(path/'memory.limit_in_bytes'), read(path/'memory.usage_in_bytes')
+        else:
+            continue
+        if maximum.isdigit() and current.isdigit() and int(maximum)<2**60:
+            memory.append(max(0,int(maximum)-int(current)))
+    host_memory = re.search(r'^MemAvailable:\s+(\d+) kB',read('/proc/meminfo'),re.M)
+    if host_memory:
+        memory.append(int(host_memory[1])*1024)
+    quota = min(budgets,default=None)
+    effective = min(len(affinity),max(1,math.floor(quota))) if quota is not None else len(affinity)
+    version, slots = mpi_info(shutil.which('mpirun'),tuple(affinity))
+    thread_limit = os.getenv('OMP_THREAD_LIMIT','').strip()
+    return dict(logical_cpus=os.cpu_count(), affinity=affinity, cpu_quota=quota, recommended=effective,
+                mpi_slots=slots, mpi_version=version, memory_available=min(memory,default=None),
+                rank_limit=min(MAX_RANKS,effective,slots if slots is not None else effective),
+                threads_limit=min(MAX_THREADS,effective,int(thread_limit) if thread_limit.isdigit() and int(thread_limit)>0 else MAX_THREADS),
+                app_max_ranks=MAX_RANKS, app_max_threads=MAX_THREADS, oversubscription_allowed=False)

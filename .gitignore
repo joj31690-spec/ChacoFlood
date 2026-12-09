@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+frontend/node_modules/
+frontend/dist/
+engine/build/
+data/raw/
+data/processed/
+/results/
+.env
+.env.*
+!.env.example
