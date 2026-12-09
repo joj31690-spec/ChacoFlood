@@ -29,6 +29,11 @@ Los mapas representan resultados del modelo, no registros de inundaciones. El es
 
 ## Arquitectura y procesamiento
 
+![Arquitectura Compose: navegador, frontend, Master con rank 0, dos Workers MPI y almacenamiento de Master](docs/images/arquitectura.svg)
+
+<details>
+<summary>Diagrama en Mermaid</summary>
+
 ```mermaid
 flowchart LR
     B["Navegador"] --> F["Frontend React y Leaflet · Nginx"]
@@ -48,6 +53,8 @@ flowchart LR
     D[("Datos geográficos · solo lectura")] --> A
     A <--> P[("Configuración y resultados persistentes")]
 ```
+
+</details>
 
 El modo **secuencial** usa un proceso y un hilo como referencia. **OpenMP** reparte trabajo entre hilos que comparten memoria. **OpenMPI** ejecuta ranks con memoria independiente y un hilo de cálculo por rank. El modo **híbrido** combina ranks MPI e hilos OpenMP. En MPI, rank 0 lee las entradas, reparte bloques de filas contiguas, calcula su propio bloque y consolida las salidas. Los ranks intercambian filas de borde o halos para calcular y aplicar las mismas transferencias entre bloques.
 

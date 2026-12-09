@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 365" role="img" aria-labelledby="title desc">
+  <title id="title">Arquitectura de ChacoFlood en Docker Compose</title>
+  <desc id="desc">El navegador se conecta a Nginx. En Master, FastAPI lee el terreno, guarda los resultados y lanza el motor C++. Master calcula como rank 0 junto a los Workers en MPI. En modo híbrido, los ranks usan hilos OpenMP.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0l10 5-10 5z" fill="#316575"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="898" height="363" rx="14" fill="#f5f8fa" stroke="#d2dfe6"/>
+  <g fill="#fff" stroke="#8daab6" stroke-width="1.5">
+    <rect x="22" y="65" width="132" height="62" rx="8"/>
+    <rect x="196" y="65" width="174" height="62" rx="8"/>
+    <rect x="435" y="24" width="199" height="214" rx="10" fill="#e5f3f0" stroke="#629a91"/>
+    <rect x="454" y="65" width="161" height="62" rx="8"/>
+    <rect x="454" y="166" width="161" height="56" rx="8"/>
+    <rect x="716" y="55" width="163" height="76" rx="8"/>
+    <rect x="716" y="190" width="163" height="76" rx="8"/>
+    <rect x="172" y="287" width="210" height="52" rx="8"/>
+    <rect x="435" y="287" width="228" height="52" rx="8"/>
+  </g>
+  <g fill="none" stroke="#316575" stroke-width="2" marker-end="url(#arrow)">
+    <path d="M154 96h42"/>
+    <path d="M370 96h84"/>
+    <path d="M534 127v39"/>
+    <path d="M382 312h23V113h49"/>
+    <path d="M615 110h57v202h-9" marker-start="url(#arrow)"/>
+    <path d="M615 183l101-87" marker-start="url(#arrow)"/>
+    <path d="M615 203l101 25" marker-start="url(#arrow)"/>
+    <path d="M797 131v59" marker-start="url(#arrow)"/>
+  </g>
+  <g font-family="sans-serif" fill="#193345" text-anchor="middle" font-size="16">
+    <text x="88" y="102">Navegador</text>
+    <text x="283" y="90" font-weight="bold">Frontend · Nginx</text>
+    <text x="283" y="111" font-size="14">React y Leaflet</text>
+    <text x="399" y="86" font-size="13">/api</text>
+    <text x="534" y="49" font-weight="bold">Master</text>
+    <text x="534" y="102">FastAPI</text>
+    <text x="534" y="188" font-weight="bold">Motor C++ · rank 0</text>
+    <text x="534" y="208" font-size="13">Secuencial y OpenMP local</text>
+    <text x="797" y="82" font-weight="bold">Worker 1</text>
+    <text x="797" y="106" font-size="13">Rank MPI + OpenMP híbrido</text>
+    <text x="797" y="217" font-weight="bold">Worker 2</text>
+    <text x="797" y="241" font-size="13">Rank MPI + OpenMP híbrido</text>
+    <text x="696" y="159" font-size="13">MPI</text>
+    <text x="806" y="163" text-anchor="start" font-size="13">Halos MPI</text>
+    <text x="277" y="309" font-weight="bold">Datos geográficos</text>
+    <text x="277" y="328" font-size="13">Solo lectura</text>
+    <text x="549" y="309" font-weight="bold">Configuración y resultados</text>
+    <text x="549" y="328" font-size="13">Almacenamiento persistente</text>
+  </g>
+</svg>
