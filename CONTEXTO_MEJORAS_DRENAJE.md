@@ -1,5 +1,7 @@
 # ChacoFlood — Contexto técnico para las mejoras de drenaje
 
+> Informe histórico anterior a la implementación de las mejoras. No describe el flujo vigente ni la arquitectura Docker. Consulte [Evaluación de drenaje](DRENAJE.md) y [Despliegue](docs/despliegue.md) para el estado actual.
+
 ## 1. Resumen ejecutivo
 
 Inspección de solo lectura del proyecto y sus resultados locales, 2026-12-08. Las ecuaciones y los contratos que siguen se obtuvieron del código; los números de ejecuciones proceden de artefactos ya existentes. Las recomendaciones son propuestas, no funcionalidades implementadas.

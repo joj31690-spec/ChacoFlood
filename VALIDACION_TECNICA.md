@@ -1,5 +1,7 @@
 # ChacoFlood · Validación técnica inicial
 
+> Informe histórico de la etapa nativa. Las herramientas y mediciones corresponden a ese entorno. Para el arranque y la verificación actuales, consulte el [README](README.md) y la [guía de comprobaciones](docs/verificacion.md).
+
 **Resultado: satisfactorio para continuar con el prototipo académico.** Se descargó y procesó terreno real de Yacuiba, se verificó la conservación del volumen en C++ y se probó un visor local. Quedan pendientes la delimitación hidrológica, la calibración y la simulación distribuida.
 
 ## Entorno comprobado
