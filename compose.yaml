@@ -1,0 +1,113 @@
+name: chacoflood
+
+x-compute: &compute
+  image: chacoflood-compute:local
+  init: true
+  restart: unless-stopped
+  networks: [chaco]
+
+x-worker: &worker
+  <<: *compute
+  pull_policy: never
+  command: [worker]
+  healthcheck:
+    test: [CMD, /bin/sh, /opt/chaco/docker/compute.sh, worker-health]
+    interval: 5s
+    timeout: 3s
+    retries: 5
+
+services:
+  frontend:
+    image: chacoflood-frontend:local
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+    environment:
+      API_UPSTREAM: ${CHACO_API_UPSTREAM:-master:8000}
+      NGINX_ENVSUBST_FILTER: '^(API_UPSTREAM|CHACO_INGRESS_GATEWAY)$$'
+    ports: ["${CHACO_HTTP_BIND:-127.0.0.1}:${CHACO_HTTP_PORT:-8080}:8080"]
+    networks: [chaco, ingress]
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:8080/api/health']
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    depends_on:
+      master:
+        condition: service_healthy
+
+  master:
+    <<: *compute
+    build:
+      context: .
+      dockerfile: docker/compute.Dockerfile
+      args:
+        CHACO_UID: ${CHACO_UID:-1000}
+        CHACO_GID: ${CHACO_GID:-1000}
+    hostname: master
+    user: "${CHACO_UID:-1000}:${CHACO_GID:-1000}"
+    command: [master]
+    stop_grace_period: 30s
+    environment:
+      CHACOFLOOD_DEPLOYMENT: compose
+      CHACOFLOOD_HTTP_BIND: ${CHACO_HTTP_BIND:-127.0.0.1}
+      CHACOFLOOD_MPI_HOSTS: ${CHACOFLOOD_MPI_HOSTS:-master:1 worker1:1 worker2:1}
+      CHACOFLOOD_SHARED_CPUS: ${CHACO_SHARED_CPUS:-}
+      CHACOFLOOD_DATA: /opt/chaco/data
+      CHACOFLOOD_RESULTS: /opt/chaco/results
+      CHACOFLOOD_SIM_CONFIG: /opt/chaco/config/simulation.json
+    volumes:
+      - type: bind
+        source: ${CHACO_DATA_DIR:-./data}
+        target: /opt/chaco/data
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${CHACO_RESULTS_DIR:-./results/simulations}
+        target: /opt/chaco/results
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${CHACO_CONFIG_DIR:-./config}
+        target: /opt/chaco/config
+        bind: {create_host_path: false}
+      - client-private:/var/lib/chaco/client-private
+      - client-public:/var/lib/chaco/client-public
+      - worker1-public:/var/lib/chaco/hosts/worker1:ro
+      - worker2-public:/var/lib/chaco/hosts/worker2:ro
+    healthcheck:
+      test: [CMD, python, -m, backend.deployment, health]
+      interval: 5s
+      timeout: 4s
+      retries: 8
+
+  worker1:
+    <<: *worker
+    hostname: worker1
+    depends_on: [master]
+    volumes:
+      - client-public:/var/lib/chaco/client-public:ro
+      - worker1-private:/var/lib/chaco/host-private
+      - worker1-public:/var/lib/chaco/host-public
+
+  worker2:
+    <<: *worker
+    hostname: worker2
+    depends_on: [master]
+    volumes:
+      - client-public:/var/lib/chaco/client-public:ro
+      - worker2-private:/var/lib/chaco/host-private
+      - worker2-public:/var/lib/chaco/host-public
+
+networks:
+  chaco:
+    internal: true
+  ingress: {}
+
+volumes:
+  client-private:
+  client-public:
+  worker1-private:
+  worker1-public:
+  worker2-private:
+  worker2-public:

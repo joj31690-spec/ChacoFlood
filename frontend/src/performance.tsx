@@ -73,7 +73,8 @@ const labels:Record<string,string> = {domain:'Dominio', rain_mm_h:'Intensidad de
   aoi_mask:'Máscara del área de interés',aoi_ring:'Geometría del área de interés',threshold_m:'Umbral de inundación',steps:'Número de pasos',frames_s:'Instantes guardados',
   drainage_geometry:'Geometría del drenaje',drainage_capacity:'Capacidad del drenaje',drainage_outlet:'Descarga del drenaje',drainage_contract:'Contrato del drenaje',
   service_host:'Equipo del servicio',hosts:'Hosts de los ranks',cpu_model:'Modelo de CPU',cpu_logical:'CPU lógicas',cpu_affinity:'Afinidad del servicio',cpu_quota:'Cuota de CPU',
-  compiler:'Compilador',flags:'Opciones de compilación',launcher_mpi:'Lanzador MPI',machine:'Arquitectura',kernel:'Kernel del sistema',policy:'Política de afinidad',threading_environment:'Entorno OpenMP'};
+  compiler:'Compilador',flags:'Opciones de compilación',launcher_mpi:'Lanzador MPI',machine:'Arquitectura',kernel:'Kernel del sistema',policy:'Política de afinidad',threading_environment:'Entorno OpenMP',
+  deployment:'Tipo de despliegue',cpu_budget:'Presupuesto de CPU',node_limits:'Límites de los nodos'};
 const label = (k:string) => labels[k] ?? k;
 const reading = (v:number|null|undefined,digits=3) => v == null ? '—' : number(v,digits);
 const seconds = (v:number|null|undefined) => v == null ? 'No medido' : `${reading(v,6)} s`;

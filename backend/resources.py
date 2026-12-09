@@ -1,4 +1,4 @@
-"""Resource limits for the local FastAPI launcher."""
+"""Resource limits for FastAPI and its compute nodes."""
 from functools import lru_cache
 import math
 import os
@@ -63,7 +63,7 @@ def mpi_info(launcher, affinity):
         return None,None
 
 
-def available_resources():
+def available_resources(*, node_only=False):
     affinity = sorted(os.sched_getaffinity(0)) if hasattr(os,'sched_getaffinity') else list(range(os.cpu_count() or 1))
     budgets, memory = [], []
     for name,path in cgroup_paths():
@@ -89,9 +89,25 @@ def available_resources():
     quota = min(budgets,default=None)
     effective = min(len(affinity),max(1,math.floor(quota))) if quota is not None else len(affinity)
     version, slots = mpi_info(shutil.which('mpirun'),tuple(affinity))
+    recommended, rank_budget, error, hosts = effective, effective, None, {}
+    if not node_only:
+        from .deployment import MODE, REMOTE, mpi_hosts
+        if REMOTE:
+            try:
+                hosts = mpi_hosts()
+                cap = os.getenv('CHACOFLOOD_SHARED_CPUS','')
+                if (cap and (not cap.isdigit() or int(cap)<1)) or (MODE=='multi-vm' and not cap):
+                    raise ValueError('Configura un presupuesto de CPU positivo para el despliegue MPI.')
+                if cap:
+                    recommended = min(effective,int(cap)) if MODE=='compose' else int(cap)
+                slots = sum(hosts.values())
+                rank_budget = recommended
+            except ValueError as exc:
+                error, slots, rank_budget = str(exc), None, 1
     thread_limit = os.getenv('OMP_THREAD_LIMIT','').strip()
-    return dict(logical_cpus=os.cpu_count(), affinity=affinity, cpu_quota=quota, recommended=effective,
+    return dict(logical_cpus=os.cpu_count(), affinity=affinity, cpu_quota=quota, recommended=recommended,
+                node_cpus=effective, **({} if node_only else dict(deployment=MODE, mpi_error=error, mpi_hosts=hosts)),
                 mpi_slots=slots, mpi_version=version, memory_available=min(memory,default=None),
-                rank_limit=min(MAX_RANKS,effective,slots if slots is not None else effective),
+                rank_limit=min(MAX_RANKS,rank_budget,slots if slots is not None else rank_budget),
                 threads_limit=min(MAX_THREADS,effective,int(thread_limit) if thread_limit.isdigit() and int(thread_limit)>0 else MAX_THREADS),
                 app_max_ranks=MAX_RANKS, app_max_threads=MAX_THREADS, oversubscription_allowed=False)

@@ -14,11 +14,100 @@ D8 = CARDINAL + ((1,1),(1,-1),(-1,-1),(-1,1))
 OUTLET_RADIUS_M = 150.
 DEPTH_CHANGE_M = .01
 DURATION_CHANGE_S = 10.
-METHOD = 'transit-d8-cardinal-1'
+METHOD = 'sector-transit-bounded-2'
+
+
+def spread(mask):
+    out = mask.copy()
+    out[1:] |= mask[:-1]; out[:-1] |= mask[1:]
+    out[:,1:] |= mask[:,:-1]; out[:,:-1] |= mask[:,1:]
+    return out
+
+
+def segment_inside(a,b,ring):
+    """Check every interval cut by the polygon boundary, including re-entry."""
+    def cross(u,v):
+        return u[0]*v[1]-u[1]*v[0]
+
+    edges = list(zip(ring,ring[1:]))
+    def covered(p):
+        inside = False
+        for u,v in edges:
+            if (min(u[0],v[0])-1e-7<=p[0]<=max(u[0],v[0])+1e-7
+                    and min(u[1],v[1])-1e-7<=p[1]<=max(u[1],v[1])+1e-7
+                    and abs(cross((v[0]-u[0],v[1]-u[1]),(p[0]-u[0],p[1]-u[1])))
+                        <= 1e-7*hypot(v[0]-u[0],v[1]-u[1])):
+                return True
+            if (u[1]>p[1]) != (v[1]>p[1]) and p[0] < u[0]+(v[0]-u[0])*(p[1]-u[1])/(v[1]-u[1]):
+                inside = not inside
+        return inside
+
+    direction = b[0]-a[0],b[1]-a[1]
+    axis = int(abs(direction[1])>abs(direction[0]))
+    if not direction[axis]:
+        return covered(a)
+    knots = [0.,1.]
+    for u,v in edges:
+        edge = v[0]-u[0],v[1]-u[1]
+        offset = u[0]-a[0],u[1]-a[1]
+        denom = cross(direction,edge)
+        if denom:
+            t = cross(offset,edge)/denom
+            if 0<t<1 and 0<=cross(offset,direction)/denom<=1:
+                knots.append(t)
+        elif abs(cross(offset,direction)) <= 1e-7*hypot(*direction):
+            knots.extend(t for p in (u,v) if 0<(t := (p[axis]-a[axis])/direction[axis])<1)
+    knots.sort()
+    return covered(a) and covered(b) and all(covered((a[0]+t*direction[0],a[1]+t*direction[1]))
+        for t in ((lo+hi)/2 for lo,hi in zip(knots,knots[1:])))
+
+
+def flood_sectors(grid, affected, peak, duration, planning):
+    """Four-connected event sectors; score is sum of peak m × (1 + duration min).
+
+    This combines extent, depth and persistence without excluding single cells.
+    The peak depth sum is not a simultaneous stored volume.
+    """
+    rows,cols = affected.shape
+    labels = np.zeros_like(affected, dtype='i4')
+    sectors = []
+    for r,c in zip(*np.nonzero(affected)):
+        seed = (int(r),int(c))
+        if labels[seed]:
+            continue
+        index = len(sectors)+1
+        labels[seed] = index
+        cells,queue = [],[seed]
+        while queue:
+            p = queue.pop()
+            cells.append(p)
+            for dr,dc in CARDINAL:
+                q = p[0]+dr,p[1]+dc
+                if 0<=q[0]<rows and 0<=q[1]<cols and affected[q] and not labels[q]:
+                    labels[q] = index
+                    queue.append(q)
+        rr,cc = zip(*cells)
+        depths = np.nan_to_num(peak[rr,cc].astype('f8'),nan=0.)
+        times = np.nan_to_num(duration[rr,cc].astype('f8'),nan=0.)
+        weights = depths * (1+times/60)
+        strongest = int(np.argmax(weights))
+        sectors.append(dict(id=index, row=rr[strongest], col=cc[strongest],
+            area_m2=len(cells)*grid['cell_m']**2, peak_m=float(depths.max()), duration_s=float(times.max()),
+            score=float(weights.sum()), priority=float((weights*(1+planning[rr,cc])).sum())))
+    # Propagate each sector's priority six cells for nearby corridor discovery.
+    priority = np.array([0.,*(s['priority'] for s in sectors)])
+    nearby = labels.copy()
+    for _ in range(6):
+        source = nearby.copy()
+        for dst,src in ((nearby[1:],source[:-1]), (nearby[:-1],source[1:]),
+                        (nearby[:,1:],source[:,:-1]), (nearby[:,:-1],source[:,1:])):
+            np.copyto(dst,src,where=priority[src]>priority[dst])
+        nearby[affected] = labels[affected]
+    return labels, nearby, sectors
 
 
 def routes(grid, z, target, affected, transit, east, north, maximum_m, limit,
-           *, accumulation=None, peak=None, duration=None, allow_ascent=False):
+           *, authorized, sectors, accumulation=None, allow_ascent=False):
     """Pairs of short transverse captures and bounded least-cost conductions."""
     rows,cols = z.shape
     cell = grid['cell_m']
@@ -60,8 +149,8 @@ def routes(grid, z, target, affected, transit, east, north, maximum_m, limit,
             cost,steps,p = heappop(queue)
             if cost != costs[p]:
                 continue
-            if (steps >= 2 and not target[p] and float(z[p]) < float(z[start])
-                    and downstream(p) is not None and not reaches(p,lambda q: target[q] or q in donors,48)
+            if (steps >= 2 and not affected[p] and float(z[p]) < float(z[start])
+                    and not reaches(p,lambda q: affected[q] or q in donors,48)
                     and not any(hypot(p[0]-a,p[1]-b)<2 for a,b in donors)):
                 result = [p]
                 while p != start:
@@ -71,7 +160,7 @@ def routes(grid, z, target, affected, transit, east, north, maximum_m, limit,
             if steps >= budget-1:
                 continue
             for q,_,_ in neighbors(p,CARDINAL):
-                if q in donors:
+                if not authorized[q] or q in donors:
                     continue
                 rise = max(0.,float(z[q])-float(z[p]))
                 if rise and downhill:
@@ -84,40 +173,37 @@ def routes(grid, z, target, affected, transit, east, north, maximum_m, limit,
                     heappush(queue,(value,steps+1,q))
         return None
 
-    # Use a boundary band, including active cells upstream and just inside the target.
-    def spread(mask):
-        out = mask.copy()
-        out[1:] |= mask[:-1]; out[:-1] |= mask[1:]
-        out[:,1:] |= mask[:,:-1]; out[:,:-1] |= mask[:,1:]
-        return out
-    near = affected.copy()
-    for _ in range(6):
-        near = spread(near)
-    interior = target.copy()
-    for _ in range(max(1, min(40,budget//2))):
-        interior = ~spread(~interior)
-    eligible = near & ~interior & np.isfinite(z) & (transit > 0)
+    labels,nearby,info = sectors
+    eligible = authorized & ((nearby>0) | ~target) & (transit > 0)
     if not eligible.any():
         return
-    score = np.where(eligible,transit,0.)
-    # Bounded modifiers: transit remains the primary signal. Use the event and
-    # topographic accumulation as context, not evidence of causal contribution.
+    priorities = np.array([0.,*(s['priority'] for s in info)])
+    score = np.where(eligible,np.log1p(np.maximum(0,transit)),0.) * (1+np.log1p(priorities[nearby]))
     if accumulation is not None:
         score *= 1 + np.clip(np.log1p(np.maximum(0,accumulation))/32,0,.25)
-    if peak is not None:
-        score *= 1 + np.clip(np.nan_to_num(peak,nan=0.)*.05,0,.15)
-    if duration is not None:
-        score *= 1 + np.clip(np.nan_to_num(duration,nan=0.)/7200,0,.15)
     seeds = []
     spacing = max(4,min(12,budget//2))
-    for _ in range(36):
+    for _ in range(72):
         index = int(np.argmax(score))
         r,c = seed = divmod(index,cols)
         weight = float(score[seed])
         if weight <= 0:
             break
         score[max(0,r-spacing):r+spacing+1,max(0,c-spacing):c+spacing+1] = 0
-        seeds.append((not reaches(seed,lambda q: affected[q],36),-weight,seed))
+        p = seed
+        sector = 0
+        for _ in range(budget+1):
+            sector = labels[p]
+            if sector:
+                break
+            p = downstream(p)
+            if p is None:
+                break
+        if not sector and not target[seed]:
+            continue
+        sector = sector or nearby[seed]
+        if sector:
+            seeds.append((-priorities[sector],-weight,seed,int(sector)))
 
     affine = Affine(*grid['affine'])
     inverse = Transformer.from_crs(grid['crs'],'EPSG:4326',always_xy=True)
@@ -125,7 +211,7 @@ def routes(grid, z, target, affected, transit, east, north, maximum_m, limit,
         return inverse.transform(*(affine*(p[1]+.5,p[0]+.5)))
 
     accepted = []
-    for _,_,seed in sorted(seeds):
+    for _,_,seed,sector in sorted(seeds):
         r,c = seed
         if any(hypot(r-a,c-b)<spacing for a,b in accepted):
             continue
@@ -136,7 +222,7 @@ def routes(grid, z, target, affected, transit, east, north, maximum_m, limit,
         offsets = sorted(CARDINAL,key=lambda d:abs(e*d[1]-n*d[0]))
         for dr,dc in offsets:
             start = r+dr,c+dc
-            if not (0 <= start[0]<rows and 0<=start[1]<cols and isfinite(z[start])):
+            if not (0 <= start[0]<rows and 0<=start[1]<cols and authorized[start]):
                 continue
             donors = {start,seed}
             route = path(seed,donors,True)
@@ -145,7 +231,8 @@ def routes(grid, z, target, affected, transit, east, north, maximum_m, limit,
             if route:
                 points = [start,*route]
                 accepted.append(seed)
-                yield Proposal(vertices=[xy(p) for p in points],capture_end=1,capacity_m3_s=0.)
+                yield (Proposal(vertices=[xy(p) for p in points],capture_end=1,capacity_m3_s=0.),
+                       dict(sector=info[sector-1], interception=list(xy(seed))))
                 break
         if len(accepted) >= limit:
             return
@@ -186,10 +273,15 @@ def rank(entries, settings):
         gain = -target['event_m2']['delta']
         harm = domain['new_m2'] + domain['aggravated_m2']
         return gain,harm,entry['length_m'],entry['capacity_m3_s']
-    valid = [e for e in entries if e.get('metrics') and e['metrics']['target']]
+    valid = [e for e in entries if e.get('metrics') and e['metrics']['target'] and e['metrics']['domain']]
     for entry in valid:
         gain,harm,_,_ = indicators(entry)
-        entry['satisfies'] = gain >= settings['min_reduction_m2'] and harm <= settings['max_harm_m2']
+        failures = []
+        if gain < settings['min_reduction_m2']:
+            failures.append('benefit')
+        if harm > settings['max_harm_m2']:
+            failures.append('harm')
+        entry.update(satisfies=not failures, failures=failures)
     def order(entry):
         gain,harm,length,capacity = indicators(entry)
         objective = settings['objective']
@@ -200,4 +292,4 @@ def rank(entries, settings):
         if objective=='balanced':
             return not entry['satisfies'],harm-gain,harm,length,capacity
         return not entry['satisfies'],-gain,harm,length,capacity
-    return [e['id'] for e in sorted(valid,key=order)]
+    return [e['id'] for e in sorted((e for e in valid if e['satisfies']),key=order)]

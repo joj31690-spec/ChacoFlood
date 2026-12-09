@@ -1,0 +1,15 @@
+Port 2222
+HostKey /var/lib/chaco/host-private/ed25519
+AuthorizedKeysFile /var/lib/chaco/client-public/authorized_keys
+AuthenticationMethods publickey
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+AllowUsers chaco
+DisableForwarding yes
+PermitTTY no
+PermitUserEnvironment no
+UsePAM no
+ClientAliveInterval 5
+ClientAliveCountMax 2
+PidFile /run/sshd-chaco.pid

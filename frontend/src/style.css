@@ -98,12 +98,13 @@ select:focus-visible,summary:focus-visible{outline:3px solid #167b75;outline-off
 .target-controls .quiet { text-align: left; }
 .target-controls .muted { font-size: 12px; }
 .map-key i.target-key { height: 9px; border: 1px dashed #514797; background: #51479724; }
+.map-key i.authorized-key { height: 9px; border: 1px solid #b1731d; background: #b1731d47; }
 .target-drawing .leaflet-control-zoom { visibility: hidden; }
 .target-instructions { position: absolute; z-index: 1000; bottom: 26px; left: 9px; right: 9px; width: fit-content; max-width: calc(100% - 18px); display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; padding: 5px 9px; border: 1px solid var(--line); border-radius: 5px; background: var(--paper); font-size: 12px; }
-@media (min-width: 761px) and (min-height: 660px) {
+@media (min-width: 761px) and (min-height: 480px) {
   .map-column { align-self: stretch; }
   .map-sticky { position: sticky; top: 12px; isolation: isolate; }
-  .map-sticky .map,.map-sticky .map-empty { height: clamp(320px, calc(100dvh - 130px), 760px); }
-  .map-sticky .result-map .map,.map-sticky .result-map .map-empty { height: clamp(300px, calc(100dvh - 325px), 690px); }
+  .map-sticky .map,.map-sticky .map-empty { height: clamp(240px, calc(100dvh - 150px), 760px); min-height: 0; }
+  .map-sticky .result-map .map,.map-sticky .result-map .map-empty { height: clamp(200px, calc(100dvh - 310px), 690px); min-height: 0; }
 }
 @media (max-width: 760px) { .map-column { grid-row: 1; } }

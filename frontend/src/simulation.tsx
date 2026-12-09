@@ -17,7 +17,10 @@ export type Scenario = {
   rain_region: 'all' | 'highlands' | 'urban'; vectors: boolean; transit: boolean; temporal: boolean; sources: boolean; images: boolean;
 };
 type Option<T> = { id: T; label: string; available: boolean };
-type Resources = { logical_cpus:number; affinity:number[]; cpu_quota:number|null; recommended:number; mpi_slots:number|null; rank_limit:number; threads_limit:number; app_max_ranks:number; app_max_threads:number; memory_available:number|null };
+type Deployment = 'native'|'compose'|'multi-vm';
+const deploymentNames:Record<Deployment,string> = {native:'Entorno nativo local',compose:'Contenedores en una sola máquina', 'multi-vm':'Despliegue configurado para máquinas independientes'};
+type Resources = { logical_cpus:number; affinity:number[]; cpu_quota:number|null; recommended:number; mpi_slots:number|null; rank_limit:number; threads_limit:number; app_max_ranks:number; app_max_threads:number; memory_available:number|null; deployment?:Deployment; mpi_error?:string|null };
+type NodeStatus = {host:string;slots:number;status:'ready'|'unavailable';error?:string;resources?:{node_cpus:number}};
 type Config = { domains: (Option<string>&{rows:number|null})[]; modes: Option<Mode>[]; defaults: Scenario; visible_cpus: number; threshold_m: number; resources:Resources };
 export type Run = { id: string; status: 'running' | 'processing' | 'complete' | 'failed'; scenario: Scenario; name?:string; created_at?:string; application_s?:number; error?: string; reference_id?:string; replay_of?:string; drainage?:import('./drainage').Geometry };
 type Metrics = { max_m: number; flood_m2: number; stored_m3: number; rain_m3: number; source_m3?: number[] };
@@ -26,6 +29,7 @@ export type Frame = Metrics & { time_s: number; initial_m3: number; infiltration
 export type Rank = { rank: number; role: string; host: string; start_row: number; rows: number; cols: number; cells: number;
   threads: number; steps: number; compute_s: number; load_s: number; prepare_s: number; halo_s: number; gather_s: number; write_s: number; crossing_m3: number; drain_comm_s?:number; rss_kib?:number|null; affinity?:number[] };
 export type Result = { frames: Frame[]; ranks: Rank[]; bounds: [number,number,number,number];
+  deployment?:Deployment;
   assessment?: import('./drainage').Assessment;
   detailed_check?: Record<string,boolean>;
   domain_ring: [number,number][]; threshold_m: number; palette: string[]; breaks_m: number[];
@@ -53,8 +57,8 @@ export function resourceLimits(config:Config|undefined,s:Scenario|undefined,rows
   const valid = Number.isInteger(s.ranks) && Number.isInteger(s.threads) && s.ranks>=1 && s.threads>=1 &&
     (s.mode==='hybrid' ? s.ranks>=2 && s.threads>=2 : s.mode==='mpi' ? s.ranks>=2 && s.threads===1 :
       s.mode==='openmp' ? s.ranks===1 && s.threads>=2 : s.ranks===1 && s.threads===1);
-  const problem = s.ranks*s.threads>r.recommended ? `Sobresuscripción: se solicitan ${s.ranks*s.threads} hilos y el límite total es ${r.recommended}.` :
-    !valid || s.ranks>ranks || s.threads>r.threads_limit ? 'La combinación de ranks e hilos no es válida para esta modalidad, dominio o entorno.' : '';
+  const problem = (s.ranks>1 && r.mpi_error) || (s.ranks*s.threads>r.recommended ? `Sobresuscripción: se solicitan ${s.ranks*s.threads} hilos y el límite total es ${r.recommended}.` :
+    !valid || s.ranks>ranks || s.threads>r.threads_limit ? 'La combinación de ranks e hilos no es válida para esta modalidad, dominio o entorno.' : '');
   return {ranks,threads:r.threads_limit,problem};
 }
 
@@ -69,7 +73,7 @@ export async function api<T>(url: string, init?: RequestInit): Promise<T> {
     const validation = detail.find(e => typeof e.msg === 'string' && e.msg.startsWith('Value error, '));
     throw Error(validation?.msg.slice(13) ?? 'Revisa los campos y los límites del escenario.');
   }
-  throw Error('No se pudo consultar el servicio de simulación. Comprueba el arranque local.');
+  throw Error('No se pudo consultar el servicio de simulación. Comprueba que esté en marcha.');
 }
 
 export function useSimulation() {
@@ -373,19 +377,25 @@ export function Processing({sim}: {sim:Simulation}) {
   const { scenario:s, config, result, viewed } = sim;
   const frame = result?.frames.at(-1);
   const limits = resourceLimits(config,s);
+  const deployment = config?.resources.deployment ?? 'native';
+  const [nodeCheck,setNodeCheck] = useState<{nodes:NodeStatus[];error?:string}>();
   return <><div className="process-layout">
     <aside><section><h2>Recursos para la próxima ejecución</h2>{s && config && <form className="scenario" onSubmit={e => { e.preventDefault(); void sim.launch(); }}>
       <ExecutionSelector sim={sim}/>
-      {(s.mode === 'mpi' || s.mode === 'hybrid') && <Numeric sim={sim} name="ranks" label="Ranks locales" min={2} max={limits?.ranks} step={1} />}
+      {(s.mode === 'mpi' || s.mode === 'hybrid') && <Numeric sim={sim} name="ranks" label={deployment==='native'?'Ranks locales':'Ranks MPI'} min={2} max={limits?.ranks} step={1} />}
       {(s.mode === 'openmp' || s.mode === 'hybrid') && <Numeric sim={sim} name="threads" label="Hilos por rank" min={2} max={limits?.threads} step={1} />}
       <p>{s.ranks} ranks × {s.threads} hilos por rank = <strong>{s.ranks*s.threads} hilos de cálculo</strong>.</p>
       {limits?.problem && <p className="form-error" role="alert">{limits.problem}</p>}
-      <p className="muted">{config.resources.logical_cpus} CPU lógicas; {config.visible_cpus} visibles por afinidad. Recomendado y permitido: {config.resources.recommended} hilos totales, hasta {limits?.ranks} ranks y {limits?.threads} hilos por rank.</p>
+      <p className="muted">{deploymentNames[deployment]}. Master: {config.resources.logical_cpus} CPU lógicas; {config.visible_cpus} visibles por afinidad. Presupuesto: {config.resources.recommended} hilos totales, hasta {limits?.ranks} ranks y {limits?.threads} hilos por rank.</p>
       <details><summary>Recursos y modalidades</summary>
         <p>Un rank MPI es un proceso con una parte del dominio. Un hilo OpenMP trabaja dentro de un proceso y comparte su memoria. La modalidad híbrida usa varios ranks y varios hilos por rank.</p>
-        <p>La sobresuscripción pide más hilos que el presupuesto de CPU. El servicio local la rechaza. Un reparto válido no garantiza que todas las CPU estén ocupadas. Tres ranks locales comparten el mismo equipo, no son tres máquinas virtuales.</p>
+        <p>El servicio rechaza solicitudes que superan el presupuesto de CPU. En Compose, los contenedores comparten los recursos de una sola máquina.</p>
         <p>Afinidad del servicio: {config.resources.affinity.join(', ')}. Slots MPI detectados: {config.resources.mpi_slots ?? 'no verificados'}. Cuota de CPU: {config.resources.cpu_quota ?? 'sin cuota detectada'}. Tope de aplicación por campo: {config.resources.app_max_ranks} ranks y {config.resources.app_max_threads} hilos.</p>
         {config.resources.memory_available != null && <p>Memoria disponible al consultar: {bytes(config.resources.memory_available)}.</p>}
+        {deployment!=='native' && <><button type="button" onClick={()=>void api<{nodes:NodeStatus[];error?:string}>(`${root}/nodes`).then(setNodeCheck).catch(e=>setNodeCheck({nodes:[],error:e.message}))}>Comprobar nodos MPI</button>
+          {nodeCheck?.error && <p role="alert">{nodeCheck.error}</p>}
+          {!!nodeCheck?.nodes.length && <ul>{nodeCheck.nodes.map(node=><li key={node.host}>{node.host}: {node.status==='ready'?`preparado, ${node.slots} slots, ${node.resources?.node_cpus ?? '—'} CPU disponibles` : node.error}</li>)}</ul>}
+        </>}
       </details>
       <StorageEstimate sim={sim} />
       <button className="primary" type="submit" disabled={!sim.canLaunch}>Ejecutar simulación</button>
@@ -396,6 +406,7 @@ export function Processing({sim}: {sim:Simulation}) {
       {sim.resultError && <p className="form-error" role="alert">{sim.resultError}</p>}
       {result && viewed && frame ? <>
         <p className="muted">{modeName(viewed.scenario.mode)} · {result.ranks.length} {result.ranks.length === 1 ? 'proceso' : 'procesos'} · {number(result.grid.rows)} × {number(result.grid.cols)} celdas · {timestamp(frame.time_s)} simulados</p>
+        <p className="muted">{result.deployment ? deploymentNames[result.deployment] : 'Entorno no registrado'}.</p>
         <div className="table-scroll"><table><thead><tr>{rankHelp.map(([title,help])=><th key={title} title={help}>{title}</th>)}</tr></thead>
           <tbody>{result.ranks.map(r => <tr key={r.rank}><th scope="row">{r.role}<small>Rank {r.rank}</small></th><td>{r.host}</td><td>{r.start_row}</td>
             <td>{r.rows} × {r.cols}</td><td>{number(r.cells,0)}</td><td>{r.threads}</td><td>{r.steps}</td>

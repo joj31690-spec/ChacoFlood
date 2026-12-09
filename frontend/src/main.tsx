@@ -140,6 +140,19 @@ function App() {
     return ()=>{layer.remove();mask?.remove();};
   },[terrain,isDrain,drain.automatic,drain.targetBounds,drain.target,drain.targetUrl]);
 
+  const showAuthorized = isDrain && drain.automatic && (drain.outside ? drain.outsideM>0 && drain.outsideM<=600 : drain.restrictAoi);
+  const authorizedBounds = drain.referenceResult?.bounds;
+  useEffect(()=>{
+    const map=mapRef.current;
+    if (!map || !showAuthorized || !drain.reference || !authorizedBounds) return;
+    const [w,s,e,n]=authorizedBounds;
+    const q=new URLSearchParams({bounds:drain.targetBounds?.join(',') ?? '',
+      outside_m:String(drain.outside?drain.outsideM:0),restrict_to_aoi:String(!drain.outside && drain.restrictAoi)});
+    const layer=L.imageOverlay(`/api/simulations/${drain.reference.id}/drainage/authorized.png?${q}`,[[s,w],[n,e]],
+      {pane:'target-mask',interactive:false,opacity:.28,className:'cell-pixels',alt:'Región autorizada para recorridos'}).addTo(map);
+    return ()=>{layer.remove();};
+  },[terrain,showAuthorized,authorizedBounds,drain.reference?.id,drain.targetBounds,drain.outside,drain.outsideM,drain.restrictAoi]);
+
   useEffect(()=>{
     const map=mapRef.current, el=container.current;
     if (!selectingZone || !map || !el) return;
@@ -552,6 +565,7 @@ function App() {
           </div>
            <div className="map-key"><span><i /> Dominio de simulación</span><span><i className="dashed" /> Área de interés</span>
              {isDrain && drain.automatic && drain.targetBounds && <span><i className="target-key" /> Zona objetivo{drain.target?.error?' no válida':''}</span>}
+             {showAuthorized && <span><i className="authorized-key" /> Región autorizada</span>}
             {isDrain && !!route?.length && <>
               <span><i style={{borderTop:'3px solid #007872'}} /> Captación</span>
               {(drawnGeometry?.conveyance_vertices?.length || drain.captureEnd!==null) ? <span><i className="drain-line" /> Conducción</span> : null}

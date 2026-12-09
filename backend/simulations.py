@@ -39,6 +39,7 @@ from scripts.export_simulation_dem import export_dem
 from .drainage import (Proposal, Evaluation, Execution, discretize, write_contract, categories, capacity_suggestion,
                        change, extent_categories, DIFFERENCE_COLORS, EXTENT_COLORS)
 from .resources import available_resources, local_mpi_flags, MAX_RANKS, MAX_THREADS
+from .deployment import MODE, REMOTE, check_allocation, launch_flags, mpi_hosts, probe, worker_probe
 from .performance import compare, identity, positive, scenario_work, SCOPE
 from . import alternatives as screening
 
@@ -203,7 +204,8 @@ def finish(directory, grid, ring, threshold, measurements=None):
     ranks = read_csv(result/'ranks.csv', ('host',))
     for rank in ranks:
         i = int(rank['rank'])
-        rank['role'] = ('Master' if i == 0 else f'Worker {i}') if len(ranks) > 1 else 'Proceso local'
+        rank['role'] = ('Master' if rank['host']==ranks[0]['host'] else 'Worker') if REMOTE else (
+            ('Master' if i == 0 else f'Worker {i}') if len(ranks) > 1 else 'Proceso local')
     transform = Affine(*grid['affine'])
     metric_bounds = array_bounds(grid['rows'], grid['cols'], transform)
     crs = grid['crs']
@@ -258,7 +260,7 @@ def finish(directory, grid, ring, threshold, measurements=None):
     layers = {name:dict(unit=FIELDS[name][0], method=FIELDS[name][1], breaks=breaks, palette=palette)
               for name,(breaks,palette) in LAYER_STYLES.items()
               if analysis[{'origin':'sources','transit':'transit'}.get(name,'temporal')]}
-    payload = dict(frames=frames, ranks=ranks, grid=grid, bounds=bounds, web_bounds=web,
+    payload = dict(frames=frames, ranks=ranks, grid=grid, bounds=bounds, web_bounds=web, deployment=MODE,
                                             domain_ring=domain_ring, threshold_m=threshold,
                                             palette=COLORS, breaks_m=THRESHOLDS, analysis=analysis, rain=rain,
                                            layers=layers, aoi_ring=ring, scenario=scenario,
@@ -313,17 +315,19 @@ def performance_for(directory, result, measurement):
     work = scenario_work(scenario,result['grid'],result,inputs,build['source']) if build['source'] else None
     resources = measurement['resources']
     overflow = actual>resources['recommended']
+    nodes = measurement.get('nodes',[])
+    expected = [n['host'] for n in nodes for _ in range(n['ranks'])]
     topology_ok = (len(ranks)==scenario['ranks'] and all(r['threads']==scenario['threads'] and r.get('affinity') for r in ranks)
-                   and len(hosts)==1 and not overflow)
+                   and ([r['host'] for r in ranks]==expected if nodes else len(hosts)==1) and not overflow)
     context = measurement['context']
     environment = dict(**context, hosts=hosts, compiler=build['compiler'], flags=build['flags'],
                        launcher_mpi=resources['mpi_version'], cpu_affinity=resources['affinity'], cpu_quota=resources['cpu_quota'],
-                       cpu_logical=resources['logical_cpus'], policy='local-disjoint-ranks-v1') if topology_ok and build['compiler'] and build['flags'] else None
+                        cpu_logical=resources['logical_cpus'], policy='distributed-scheduler-v1' if nodes else 'local-disjoint-ranks-v1') if topology_ok and build['compiler'] and build['flags'] else None
     return dict(scope=SCOPE, kernel_s=seconds('kernel_s'), engine_s=seconds('engine_s'),
                 resources=actual or None, requested=scenario['ranks']*scenario['threads'],
                 oversubscribed=overflow, topology_verified=topology_ok, hosts=hosts, build=build,
                 binary_sha256=measurement['binary'], work=work, scenario_hash=identity(work) if work else None,
-                environment=environment, environment_hash=identity(environment) if environment else None)
+                deployment=MODE, nodes=nodes, environment=environment, environment_hash=identity(environment) if environment else None)
 
 
 async def stop_child(process):
@@ -346,14 +350,25 @@ async def stop_child(process):
 async def lifespan(app):
     global stopping
     stopping = False
-    yield
-    stopping = True
-    if child:
-        await stop_child(child)
-    if task:
-        await task
-    if batch_task:
-        await batch_task
+    RESULTS.mkdir(parents=True, exist_ok=True)
+    lease = os.open(RESULTS,os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        try:
+            fcntl.flock(lease,fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise RuntimeError('El catálogo ya está en uso. Detén el otro entorno de ChacoFlood.') from exc
+        yield
+    finally:
+        try:
+            stopping = True
+            if child:
+                await stop_child(child)
+            if task:
+                await task
+            if batch_task:
+                await batch_task
+        finally:
+            os.close(lease)
 
 
 async def execute(directory, state, p, dem, cfg, original=None):
@@ -398,6 +413,10 @@ async def execute(directory, state, p, dem, cfg, original=None):
                 args += ['--drainage',contract]
             resources = available_resources()
             env = dict(os.environ, CHACOFLOOD_LOCAL_CPUS=','.join(map(str,resources['affinity'])))
+            placement, nodes = [], []
+            if REMOTE and p.ranks > 1:
+                placement, nodes = await asyncio.to_thread(check_allocation,p.ranks,p.threads)
+                env.pop('CHACOFLOOD_LOCAL_CPUS',None)
             drain = state.get('drainage')
             def identify_inputs():
                 cpu = next((line.split(':',1)[1].strip() for line in Path('/proc/cpuinfo').read_text().splitlines()
@@ -406,16 +425,19 @@ async def execute(directory, state, p, dem, cfg, original=None):
                                         drainage_geometry=identity(dict(vertices=drain['vertices'], cells=drain['capture_cells'])) if drain else None,
                                         drainage_capacity=drain['capacity_m3_s'] if drain else None,
                                         drainage_outlet=dict(center=drain['outlet_center'], type=drain['discharge']) if drain else None,
-                                        drainage_contract=digest_file(contract)), resources=resources,
-                            binary=digest_file(program(p.mode)), context=dict(service_host=socket.gethostname(),
+                                         drainage_contract=digest_file(contract)), resources=resources, nodes=nodes,
+                             binary=digest_file(program(p.mode)), context=dict(service_host=socket.gethostname(),
                                 kernel=os.uname().release, machine=os.uname().machine, cpu_model=cpu,
+                                **(dict(deployment=MODE, cpu_budget=resources['recommended'],
+                                        node_limits=[{k:v for k,v in n.items() if k in ('host','affinity','cpu_quota','node_cpus')} for n in nodes]) if REMOTE else {}),
                                 threading_environment={k:v for k,v in env.items() if k.startswith(('OMP_','GOMP_','KMP_'))}))
             measurement = await asyncio.to_thread(identify_inputs)
             if stopping:
                 raise RuntimeError('Se detuvo el servicio antes de iniciar el motor.')
             if p.ranks > 1:
-                args = ['mpirun', *local_mpi_flags(resources['mpi_version']), '-np', p.ranks, '--nooversubscribe',
-                        '--bind-to', 'none', '-x', 'CHACOFLOOD_LOCAL_CPUS'] + args
+                flags = [*launch_flags(placement), '--timeout', str(max(1,math.ceil(cfg['max_job_seconds'])))] if REMOTE else [
+                    *local_mpi_flags(resources['mpi_version']), '-x', 'CHACOFLOOD_LOCAL_CPUS']
+                args = ['mpirun', *flags, '-np', p.ranks, '--nooversubscribe', '--bind-to', 'none'] + args
             with (directory/'engine.log').open('wb') as log:
                 lease = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
                 try:
@@ -427,11 +449,13 @@ async def execute(directory, state, p, dem, cfg, original=None):
                 if stopping:
                     await stop_child(child)
                 try:
-                    code = await asyncio.wait_for(child.wait(), cfg['max_job_seconds'])
+                    code = await asyncio.wait_for(child.wait(), cfg['max_job_seconds'] + (3 if placement else 0))
                 except asyncio.TimeoutError:
                     await stop_child(child)
                     raise RuntimeError('La ejecución excedió el tiempo permitido. Reduce la duración o el dominio.')
                 if code:
+                    if placement and code == 110:
+                        raise RuntimeError('La ejecución MPI excedió el tiempo permitido.')
                     with (directory/'engine.log').open('rb') as trace:
                         first = trace.read(4096).decode(errors='replace')
                     detail = next((line.strip() for line in first.splitlines() if line.strip('- ')), 'Sin detalles del motor.')
@@ -499,6 +523,23 @@ def resources_for():
     return available_resources()
 
 
+@router.get('/nodes')
+def compute_nodes():
+    if not REMOTE:
+        return dict(deployment=MODE,nodes=[])
+    try:
+        hosts = mpi_hosts()
+    except ValueError as exc:
+        return dict(deployment=MODE,nodes=[],error=str(exc))
+    nodes = []
+    for i,(host,slots) in enumerate(hosts.items()):
+        try:
+            nodes.append(dict(host=host, slots=slots, status='ready', resources=worker_probe(host) if i else probe()))
+        except (ConnectionError,ValueError,OSError) as exc:
+            nodes.append(dict(host=host, slots=slots, status='unavailable', error=str(exc)))
+    return dict(deployment=MODE,nodes=nodes)
+
+
 def validate_run(p, cfg):
     entry = cfg['domains'].get(p.domain)
     if not entry:
@@ -514,10 +555,21 @@ def validate_resources(p,cfg,rows,cols,cell):
     if not ready(p.mode):
         raise HTTPException(503, 'Compila el motor con make -C engine simulators y comprueba OpenMPI.')
     resources = available_resources()
+    if p.ranks > 1 and resources['mpi_error']:
+        raise HTTPException(422,resources['mpi_error'])
+    if p.ranks == 1 and p.threads > resources['node_cpus']:
+        raise HTTPException(422,'El presupuesto de CPU de Master es insuficiente.')
     if p.ranks > min(rows,resources['rank_limit']) or p.threads > resources['threads_limit']:
         raise HTTPException(422, f'Máximo para este dominio y entorno: {min(rows,resources["rank_limit"])} ranks y {resources["threads_limit"]} hilos por rank.')
     if p.ranks*p.threads > resources['recommended']:
         raise HTTPException(422, f'Sobresuscripción: {p.ranks*p.threads} hilos solicitados; máximo {resources["recommended"]}.')
+    if REMOTE and p.ranks > 1:
+        try:
+            check_allocation(p.ranks,p.threads)
+        except ConnectionError as exc:
+            raise HTTPException(503,str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(422,str(exc)) from exc
     if p.dt_s > cell**2/(4*p.k):
         raise HTTPException(422, 'El paso temporal excede el límite A/(4k).')
     frame_count = math.ceil(p.total_minutes*60/p.save_s)+1 if p.save_s else 1
@@ -684,7 +736,15 @@ async def update_quota(body: Quota, request: Request):
     host = request.headers.get('host','')
     origin = request.headers.get('origin')
     try:
-        local_request = (request.client and local(request.client.host)
+        direct = request.client and local(request.client.host)
+        proxy_local = False
+        if (MODE=='compose' and request.client and local(os.getenv('CHACOFLOOD_HTTP_BIND',''))
+                and request.headers.get('x-chacoflood-proxy-local')=='1'):
+            try:
+                proxy_local = request.client.host in {entry[4][0] for entry in socket.getaddrinfo('frontend',None)}
+            except socket.gaierror:
+                pass
+        local_request = ((direct or proxy_local)
                          and local(urlsplit(f'//{host}').hostname or '')
                          and (not origin or origin in (f'http://{host}', f'https://{host}'))
                          and request.headers.get('x-chacoflood-local') == 'quota')
@@ -1030,10 +1090,13 @@ class Search(BaseModel):
     multipliers: list[float] = Field(default_factory=lambda:[.5,1.,2.],min_length=1,max_length=6)
     evacuation_s: float = Field(300,ge=1,le=86400)
     min_reduction_m2: float = Field(900,gt=0,le=1e9)
+    min_reduction_pct: float | None = Field(None,gt=0,le=100)
     max_harm_m2: float = Field(9000,ge=0,le=1e9)
     allow_ascent: bool = False
     sources: bool = False
     target_bounds: tuple[float,float,float,float] | None = None
+    outside_m: float = Field(0,ge=0,le=600)
+    restrict_to_aoi: bool = False
     proposal: Proposal | None = None
 
     @model_validator(mode='after')
@@ -1041,6 +1104,8 @@ class Search(BaseModel):
         if self.target_bounds:
             if not valid_target_bounds(self.target_bounds):
                 raise ValueError('La zona objetivo debe tener límites WGS84 válidos.')
+        if self.outside_m and self.restrict_to_aoi:
+            raise ValueError('Elige la extensión exterior o el límite del área de interés.')
         return self
 
 
@@ -1069,6 +1134,63 @@ def target_mask(directory, result, bounds, terrain=None):
         terrain = field(directory,grid,'terrain')
     selected = polygon_mask(search_ring(result,bounds),grid)
     return selected, selected & np.isfinite(terrain)
+
+
+def authorized_cells(result, target, terrain, outside_m, restrict_to_aoi):
+    grid = result['grid']
+    allowed = target.copy()
+    if restrict_to_aoi:
+        allowed &= polygon_mask(result['aoi_ring'],grid)
+    for _ in range(int(outside_m/grid['cell_m'])):
+        allowed = screening.spread(allowed)
+    return allowed & np.isfinite(terrain)
+
+
+@router.get('/{run_id}/drainage/authorized.png')
+def authorized_preview(run_id: UUID, bounds: str = '', outside_m: float = Query(0,ge=0,le=600), restrict_to_aoi: bool = False):
+    try:
+        box = tuple(map(float,bounds.split(','))) if bounds else None
+        if box and (len(box)!=4 or not valid_target_bounds(box)):
+            raise ValueError
+    except ValueError:
+        raise HTTPException(422,'La zona objetivo debe tener límites WGS84 válidos.')
+    directory,result = reference_inputs(run_id)
+    grid = result['grid']
+    terrain = field(directory,grid,'terrain')
+    _,target = target_mask(directory,result,box,terrain)
+    allowed = authorized_cells(result,target,terrain,outside_m,restrict_to_aoi)
+    return Response(encode_categories(allowed.astype('uint8'),grid['affine'],grid['crs'],result['web_bounds'],['#b1731d']),media_type='image/png')
+
+
+def route_allowed(geometry, grid, allowed, rings, maximum_m):
+    if geometry['discharge']!='internal' or geometry['length_m']>maximum_m+1e-6:
+        return False
+    vertices = geometry['vertices_m']
+    affine = ~Affine(*grid['affine'])
+    cols = grid['cols']
+    cells = {p['cell'] for p in geometry['profile']}
+    cells.add(geometry['outlet_cell'])
+    cells.update(geometry['capture_cells'])
+    for x,y in vertices:
+        c,r = (math.floor(round(v,8)) for v in affine*(x,y))
+        if not (0<=r<grid['rows'] and 0<=c<cols):
+            return False
+        cells.add(r*cols+c)
+    return all(allowed.flat[i] for i in cells) and all(screening.segment_inside(a,b,ring)
+        for ring in rings for a,b in zip(vertices,vertices[1:]))
+
+
+def search_context(original, settings):
+    directory,result = original
+    grid = result['grid']
+    terrain = field(directory,grid,'terrain')
+    _,target = target_mask(directory,result,settings.target_bounds,terrain)
+    if not target.any():
+        raise HTTPException(422,'La zona objetivo no incluye celdas válidas del dominio de referencia.')
+    affected = target & np.isfinite(field(directory,grid,'arrival'))
+    area = int(affected.sum())*grid['cell_m']**2
+    minimum = settings.min_reduction_m2 if settings.min_reduction_pct is None else area*settings.min_reduction_pct/100
+    return terrain,target,affected,area,minimum
 
 
 @router.get('/{run_id}/drainage/target')
@@ -1109,20 +1231,27 @@ def aligned_accumulation(grid, terrain):
         return None
 
 
-def prepare_search(original, settings):
+def prepare_search(original, settings, context=None, rejected=None):
     directory,result = original
     grid = result['grid']
     if settings.proposal:
-        proposals = [settings.proposal]
+        proposals = [(settings.proposal,None)]
     else:
-        terrain = field(directory,grid,'terrain')
-        if settings.target_bounds:
-            target, valid = target_mask(directory,result,settings.target_bounds,terrain)
-            if not valid.any():
-                raise HTTPException(422,'La zona objetivo no incluye celdas válidas del dominio de referencia.')
-        else:
-            target = polygon_mask(search_ring(result,None),grid)
-        affected = target & np.isfinite(field(directory,grid,'arrival'))
+        terrain,target,affected,area,minimum = context or search_context(original,settings)
+        if not area or area < minimum:
+            return []
+        authorized = authorized_cells(result,target,terrain,settings.outside_m,settings.restrict_to_aoi)
+        planning_mask = polygon_mask(result['aoi_ring'],grid)
+        rings = []
+        if settings.outside_m < grid['cell_m']:
+            rings.append(search_ring(result,settings.target_bounds))
+        if settings.restrict_to_aoi:
+            rings.append(result['aoi_ring'])
+        transform = transformer(grid['crs'])
+        rings = [[transform.transform(lon,lat) for lon,lat in ring] for ring in rings]
+        protected = [transform.transform(lon,lat) for lon,lat in search_ring(result,settings.target_bounds)]
+        sectors = screening.flood_sectors(grid,affected,field(directory,grid,'peak'),
+                                         field(directory,grid,'duration'),planning_mask)
         analysis = result['analysis']
         transit = field(directory,grid,'transit') if analysis.get('transit') else None
         east = north = activity = None
@@ -1145,18 +1274,26 @@ def prepare_search(original, settings):
         if transit is None and activity is None:
             raise HTTPException(422,'Esta referencia no incluye tránsito ni actividad. Reprodúcela con análisis para buscar recorridos.')
         proposals = screening.routes(grid,terrain,target,affected,transit if transit is not None else activity,
-                                     east,north,settings.max_length_m,settings.candidates*3,
-                                     accumulation=aligned_accumulation(grid,terrain), peak=field(directory,grid,'peak'),
-                                     duration=field(directory,grid,'duration'),allow_ascent=settings.allow_ascent)
+                                      east,north,settings.max_length_m,settings.candidates*6,
+                                      authorized=authorized,sectors=sectors,
+                                      accumulation=aligned_accumulation(grid,terrain),allow_ascent=settings.allow_ascent)
     entries = []
     seen = set()
-    for proposal in proposals:
+    for proposal, rationale in proposals:
         try:
             geometry = geometry_for(original,proposal.model_copy(update={'evacuation_s': settings.evacuation_s}))
         except HTTPException as error:
             if settings.proposal or error.status_code!=422:
                 raise
             continue
+        if rationale is not None:
+            if not route_allowed(geometry,grid,authorized,rings,settings.max_length_m):
+                if rejected is not None:
+                    rejected['territory'] += 1
+                continue
+            sector = rationale['sector']
+            geometry['screening'] = dict(**rationale,sector_center=location(sector['row'],sector['col'],grid),
+                outside_target=not route_allowed(geometry,grid,target,[protected],settings.max_length_m))
         if geometry['ascending_segments']:
             if settings.proposal:
                 validate_ascent(geometry)
@@ -1194,16 +1331,23 @@ async def plan_search(run_id: UUID, settings: Search):
     require_event(original)
     _,estimate = variant_params(original,settings.execution,'alternatives',settings.sources,cfg)
     planning = True
+    rejected = dict(territory=0)
     try:
-        entries = await asyncio.to_thread(prepare_search,original,settings)
+        context = None if settings.proposal and settings.min_reduction_pct is None else await asyncio.to_thread(search_context,original,settings)
+        entries = await asyncio.to_thread(prepare_search,original,settings,context,rejected)
     finally:
         planning = False
     reference_inputs(run_id)
     RESULTS.mkdir(parents=True,exist_ok=True)
     count = sum(len(e['capacities']) for e in entries)
+    effective = settings.model_dump()
+    area = None
+    if context is not None:
+        area,minimum = context[-2:]
+        effective['min_reduction_m2'] = minimum
     search_plan = dict(token=uuid4().hex, reference_id=run_id.hex, entries=entries, evaluations=count,
-                       estimate=estimate*count, execution=settings.execution.model_dump(), profile='alternatives',
-                       settings=settings.model_dump())
+                        estimate=estimate*count, execution=settings.execution.model_dump(), profile='alternatives',
+                        settings=effective, baseline_flood_m2=area, method=screening.METHOD, rejected=rejected)
     return {**search_plan,'space':storage(configuration())}
 
 
@@ -1222,7 +1366,7 @@ async def start_search(run_id: UUID, body: StartSearch):
         raise HTTPException(507,'El lote estimado excede el espacio utilizable. Reduce las evaluaciones o gestiona los resultados.')
     original = reference_inputs(run_id)
     batch = dict(id=body.token.hex,reference_id=run_id.hex,status='running',stop_requested=False,
-                 evaluations=plan['evaluations'],attempts=[],ranking=[],current=None)
+                 evaluations=plan['evaluations'],attempts=[],ranking=[],current=None, settings=plan['settings'])
     search_plan = None
     batch_task = asyncio.create_task(run_search(original,plan,batch))
     return batch
@@ -1251,8 +1395,11 @@ def latest_search():
             entry['metrics'] = data['assessment']['scopes']
         attempts.append(entry)
     total = search.get('evaluations')
+    settings = search['settings']
+    legacy = search.get('method') != screening.METHOD and not settings.get('proposal')
+    ranking = [] if legacy else screening.rank(attempts,settings)
     return dict(id=search['id'],reference_id=newest['reference_id'],status='recovered',stop_requested=False,
-                evaluations=total,attempts=attempts,current=None,ranking=screening.rank(attempts,search['settings']))
+                evaluations=total,attempts=attempts,current=None,settings=settings,ranking=ranking,legacy=legacy)
 
 
 @router.get('/drainage/search/{batch_id}')

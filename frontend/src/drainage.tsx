@@ -10,15 +10,17 @@ export type Geometry = { vertices:XY[]; capture_cells:number[]; capture_centers:
   capacity_m3_s:number; discharge:Discharge; idealized_ascent:boolean; geometry_key?:string; capture_end?:number|null;
   capture_vertices?:XY[]; conveyance_vertices?:XY[]; capture_length_m?:number; conveyance_length_m?:number;
   cumulative_rise_m?:number; profile?:{from_m:number;to_m:number;elevation_m:number;capture:boolean}[];
-  suggestion?:{samples:number;max_m3:number|null;capacity_m3_s:number|null;time_s:number|null;sample_sources_m3?:number[]} };
+  suggestion?:{samples:number;max_m3:number|null;capacity_m3_s:number|null;time_s:number|null;sample_sources_m3?:number[]};
+  screening?:{sector:{id:number;area_m2:number;peak_m:number;duration_s:number};sector_center:{lat:number;lon:number};interception:XY;outside_target:boolean} };
 export type Difference = 'depth' | 'peak' | 'duration' | 'extent';
 type View = 'reference' | 'intervention' | 'difference';
 type Change = { reference:number; intervention:number; delta:number; reduction_pct:number|null };
 type Scope = {event_m2:Change; simultaneous_m2:(Change & {samples_only?:boolean})|null; new_m2:number; relieved_m2:number; aggravated_m2:number; peak_m:Change; duration_s:Change; stored_m3:Change};
 export type Assessment = {scopes:Record<string,Scope|null>;outlet_radius_m:number;depth_change_m:number;duration_change_s:number};
-type Plan = {token:string;evaluations:number;estimate:number;space:{usable:number};entries:{geometry:Geometry;capacities:number[]}[]};
-type Attempt = {id?:string;candidate:number;capacity_m3_s:number;status?:string;error?:string;satisfies?:boolean;metrics?:Assessment['scopes']};
-type Batch = {id:string;reference_id:string;status:string;stop_requested:boolean;evaluations:number|null;current:Attempt|null;attempts:Attempt[];ranking:string[]};
+type Criteria = {min_reduction_m2:number;min_reduction_pct?:number|null;max_harm_m2:number};
+type Plan = {token:string;evaluations:number;estimate:number;space:{usable:number};baseline_flood_m2:number|null;settings:Criteria;rejected:{territory:number};entries:{geometry:Geometry;capacities:number[]}[]};
+type Attempt = {id?:string;candidate:number;capacity_m3_s:number;status?:string;error?:string;satisfies?:boolean;failures?:string[];metrics?:Assessment['scopes']};
+type Batch = {id:string;reference_id:string;status:string;stop_requested:boolean;evaluations:number|null;current:Attempt|null;attempts:Attempt[];ranking:string[];settings?:Criteria;legacy?:boolean};
 export type TargetBounds = [number,number,number,number];
 type TargetPreview = {cells:number;area_m2:number;cell_m:number;clipped:boolean;bounds:TargetBounds};
 type ZoneControls = {capture:()=>void; draw:()=>void; clear:()=>void; cancel:()=>void; drawing:boolean; error:string};
@@ -58,6 +60,9 @@ export function useDrainage(sim: Simulation) {
   const [batch,setBatch] = useState<Batch>();
   const [plannedGeometry,setPlannedGeometry] = useState<Geometry>();
   const [targetBounds,setTargetBounds] = useState<TargetBounds>();
+  const [outside,setOutside] = useState(false);
+  const [outsideM,setOutsideM] = useState(180);
+  const [restrictAoi,setRestrictAoi] = useState(false);
   const [preview,setPreview] = useState<{key:string; data?:Geometry; error?:string}>();
   const [requested,setRequested] = useState<{id:string; replay:boolean}>();
   const references = sim.history.filter(r => !r.drainage);
@@ -176,7 +181,8 @@ export function useDrainage(sim: Simulation) {
     setAlternativeId,chooseReference,view,setView,difference,kind,setKind,cutoff,setCutoff:(value:number) => setCutoffs(v=>({...v,[kind]:value})),
     vertices,drawing,setDrawing,finished,begin,edit,undo,add,moveVertex,remove,capacity,updateCapacity,capacityFromResult,discharge,setDischarge,ascent,setAscent,
     showCells,setShowCells,editSaved,validated,needsReplay,validCapacity,run,detail,automatic,setAutomatic,input,
-    captureEnd,setCaptureEnd,evacuation,setEvacuation,sources,setSources,profile,setProfile,batch,setBatch,batchRunning,plannedGeometry,setPlannedGeometry,targetBounds,setTargetBounds,target,targetUrl };
+    captureEnd,setCaptureEnd,evacuation,setEvacuation,sources,setSources,profile,setProfile,batch,setBatch,batchRunning,plannedGeometry,setPlannedGeometry,targetBounds,setTargetBounds,target,targetUrl,
+    outside,setOutside,outsideM,setOutsideM,restrictAoi,setRestrictAoi };
 }
 
 export type Drainage = ReturnType<typeof useDrainage>;
@@ -226,10 +232,21 @@ function Longitudinal({g}:{g:Geometry}) {
   </details>;
 }
 
+function RouteExplanation({g}:{g:Geometry}) {
+  const s=g.screening;
+  if (!s) return null;
+  const coords=(lon:number,lat:number)=>`${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+  return <div className="muted">
+    <p>Sector {s.sector.id}, cerca de {coords(s.sector_center.lon,s.sector_center.lat)}. En la referencia: {number(s.sector.area_m2)} m² inundados, pico de {number(s.sector.peak_m,3)} m y duración máxima de {number(s.sector.duration_s)} s.</p>
+    <p>Intercepción estimada: {coords(...s.interception)}. Descarga interna: {coords(...g.outlet_center)}. Captación: {number(g.capture_length_m ?? 0)} m. Conducción: {number(g.conveyance_length_m ?? 0)} m.</p>
+    <p>{s.outside_target?'Parte del recorrido queda fuera de la zona objetivo, dentro de la región autorizada.':'Todo el recorrido queda dentro de la zona objetivo.'} {g.ascending_segments?'El DEM indica ascensos; requiere una transferencia idealizada.':'El DEM no indica ascensos a esta resolución.'}</p>
+  </div>;
+}
+
 const objectives = {
   balanced:'Equilibra la reducción neta en la zona objetivo con el área nueva o agravada en el dominio.',
   protection:'Prioriza la mayor reducción neta en la zona objetivo. Aún puede haber perjuicios.',
-  minimal:'Prioriza el recorrido más corto y después la menor capacidad. No estima el costo de obra.',
+  minimal:'Entre las alternativas que cumplen, prioriza el recorrido más corto y después la menor capacidad. No estima el costo de obra.',
 };
 
 function TargetControls({d,zone}:{d:Drainage;zone:ZoneControls}) {
@@ -246,7 +263,7 @@ function TargetControls({d,zone}:{d:Drainage;zone:ZoneControls}) {
     {d.targetBounds && <div aria-live="polite">{d.target?.error ? <p className="form-error">{d.target.error}</p> : d.target?.data ?
       <p className="muted">{number(d.target.data.area_m2)} m² utilizados · {number(d.target.data.cells,0)} celdas válidas de {d.target.data.cell_m} m.
         {d.target.data.clipped && ' Solo se utiliza la zona sombreada: el resto cae fuera del dominio o no tiene datos.'}</p> : <p className="muted">Comprobando la zona…</p>}</div>}
-    <Help label="la zona que quieres proteger">La zona mide el beneficio y orienta la búsqueda cerca de las celdas afectadas. La captación puede empezar fuera de ella. La zona no limita todo el recorrido ni la descarga.</Help>
+    <Help label="la zona que quieres proteger">Por defecto, la captación, la conducción y la descarga quedan dentro de la zona objetivo. El área de interés orienta la búsqueda hacia Yacuiba, pero no identifica edificaciones ni uso del suelo.</Help>
   </fieldset>;
 }
 
@@ -255,18 +272,23 @@ function SearchAlternatives({d,sim,manual=false,zone,onProcessing}:{d:Drainage;s
   const [length,setLength]=useState(1800), [limit,setLimit]=useState(3);
   const [capacities,setCapacities]=useState(''),[factors,setFactors]=useState('0.5; 1; 2');
   const [gain,setGain]=useState(900),[harm,setHarm]=useState(9000),[ascents,setAscents]=useState(false);
+  const [percent,setPercent]=useState(false),[gainPct,setGainPct]=useState<number>();
   const [plan,setPlan]=useState<{key:string;data:Plan}>(),[error,setError]=useState(''),[working,setWorking]=useState(false);
   const s=sim.scenario;
   const parse=(text:string)=>text.trim() ? text.split(';').map(v=>v.trim() ? Number(v.trim().replace(',','.')) : NaN) : [];
   const options={execution:s && {mode:s.mode,ranks:s.ranks,threads:s.threads},objective:manual?'capacity':objective,
     max_length_m:length,candidates:manual?1:limit,capacities:parse(capacities),multipliers:parse(factors),evacuation_s:d.evacuation,
-    min_reduction_m2:gain,max_harm_m2:harm,allow_ascent:ascents,sources:d.sources,proposal:manual?d.input:undefined,target_bounds:manual?undefined:d.targetBounds};
+    min_reduction_m2:percent?900:gain,min_reduction_pct:percent?gainPct:undefined,max_harm_m2:harm,allow_ascent:ascents,sources:d.sources,
+    proposal:manual?d.input:undefined,target_bounds:manual?undefined:d.targetBounds,
+    outside_m:!manual && d.outside?d.outsideM:0,restrict_to_aoi:!manual && !d.outside && d.restrictAoi};
   const key=JSON.stringify([d.reference?.id,options]);
   const p=plan?.key===key ? plan.data : undefined;
   const b=d.batch?.reference_id===d.reference?.id ? d.batch : undefined;
   const url=`${root}/${d.reference?.id}/drainage/search`;
   const action=async(fn:()=>Promise<void>)=>{setWorking(true);setError('');try{await fn();}catch(e){setError((e as Error).message);}finally{setWorking(false);}};
   const disabled=working||d.batchRunning||d.needsReplay||!sim.canLaunch||!d.referenceResult||
+    (percent && !(gainPct && gainPct>0 && gainPct<=100)) ||
+    (!manual && d.outside && !(d.outsideM>=d.referenceResult.grid.cell_m && d.outsideM<=600)) ||
     (!manual && (!!zone?.drawing || (!!d.targetBounds && !d.target?.data))) ||
     (manual && (!d.validated?.data || (!!d.validated.data.ascending_segments && !d.ascent)));
   const finished=b?.attempts.filter(e=>e.status==='complete').length ?? 0;
@@ -277,6 +299,10 @@ function SearchAlternatives({d,sim,manual=false,zone,onProcessing}:{d:Drainage;s
     </select></label><p className="muted" aria-live="polite">{objectives[objective]}</p>{zone && <TargetControls d={d} zone={zone}/>}</>}
     <details className="advanced"><summary>Opciones {manual?'de capacidad':'avanzadas'}</summary>
       {!manual && <><label className="field">Longitud máxima (m)<input type="number" min="1" max="4000" value={length || ''} onChange={e=>setLength(e.target.valueAsNumber)}/></label>
+      <label className="base"><input type="checkbox" checked={d.outside} onChange={e=>{d.setOutside(e.target.checked);d.setPlannedGeometry(undefined);}}/> Permitir intercepción fuera de la zona seleccionada</label>
+      {d.outside ? <><label className="field">Extensión exterior máxima (m)<input type="number" min={d.referenceResult?.grid.cell_m ?? 30} max="600" value={d.outsideM || ''} onChange={e=>{d.setOutsideM(e.target.valueAsNumber);d.setPlannedGeometry(undefined);}}/></label>
+        <p className="muted">La franja ocre se mide en pasos de celda desde la zona objetivo. El beneficio se mide en la zona objetivo y la descarga permanece dentro del dominio.</p></> :
+        <label className="base"><input type="checkbox" checked={d.restrictAoi} onChange={e=>{d.setRestrictAoi(e.target.checked);d.setPlannedGeometry(undefined);}}/> Limitar recorridos a la intersección con el área de interés</label>}
       <ExecutionSelector sim={sim} onProcessing={onProcessing}/>
       <label className="field">Máximo de recorridos<input type="number" min="1" max="6" value={limit || ''} onChange={e=>setLimit(e.target.valueAsNumber)}/></label>
       <label className="field">Plazo hipotético (s)<input type="number" min="1" value={d.evacuation || ''} onChange={e=>d.setEvacuation(e.target.valueAsNumber)}/></label>
@@ -285,7 +311,10 @@ function SearchAlternatives({d,sim,manual=false,zone,onProcessing}:{d:Drainage;s
       <label className="base"><input type="checkbox" checked={d.sources} onChange={e=>d.setSources(e.target.checked)}/> Conservar procedencia final</label></>}
       <label className="field">Capacidades en m³/s, separadas por «;»<input value={capacities} placeholder="Usar factores de la sugerencia" onChange={e=>setCapacities(e.target.value)}/></label>
       <label className="field">Factores de la sugerencia, separados por «;»<input value={factors} onChange={e=>setFactors(e.target.value)}/></label>
-      <label className="field">Reducción neta requerida en zona objetivo (m²)<input type="number" min="1" value={gain || ''} onChange={e=>setGain(e.target.valueAsNumber)}/></label>
+      <label className="field">Unidad del objetivo de protección<select value={percent?'pct':'area'} onChange={e=>setPercent(e.target.value==='pct')}><option value="area">Superficie (m²)</option><option value="pct">Porcentaje de la superficie inundada de referencia</option></select></label>
+      <label className="field">Reducción neta requerida en zona objetivo ({percent?'%':'m²'}){percent ?
+        <input type="number" min="0" max="100" step="any" value={gainPct || ''} onChange={e=>setGainPct(e.target.valueAsNumber)}/> :
+        <input type="number" min="1" value={gain || ''} onChange={e=>setGain(e.target.valueAsNumber)}/>}</label>
       <label className="field">Máximo de área nueva o agravada en el dominio (m²)<input type="number" min="0" value={Number.isFinite(harm)?harm:''} onChange={e=>setHarm(e.target.valueAsNumber)}/></label>
       <Help label="los criterios y capacidades">Se muestran primero los ensayos que cumplen los límites de reducción y perjuicio. El perjuicio suma el área nueva y la agravada. {manual && 'Después se ordena por capacidad.'} Si no indicas capacidades específicas, se multiplica la capacidad sugerida por los factores indicados.</Help>
     </details>
@@ -297,27 +326,34 @@ function SearchAlternatives({d,sim,manual=false,zone,onProcessing}:{d:Drainage;s
     {!manual && s && <p className="muted"><strong>Próxima evaluación:</strong> {executionLabel(s)}.</p>}
     {working && <p role="status">Preparando la búsqueda…</p>}
     {error && <p className="form-error" role="alert">{error}</p>}
-    {p && (p.evaluations===0 ? <p className="muted">No hay candidatos evaluables. Revisa la zona objetivo, la longitud, los ascensos permitidos o indica capacidades manuales si la referencia no permite sugerirlas.</p> : <>
+    {p && <><p className="muted">{p.baseline_flood_m2!==null && `Referencia inundada: ${number(p.baseline_flood_m2)} m². `}Reducción exigida: {number(p.settings.min_reduction_m2,2)} m²{p.settings.min_reduction_pct && ` (${number(p.settings.min_reduction_pct)} %)`}. Perjuicio máximo: {number(p.settings.max_harm_m2)} m².</p>
+      {!!p.rejected?.territory && <p className="muted">Recorridos descartados antes de simular por incumplir los límites territoriales o de longitud: {p.rejected.territory}.</p>}
+      {p.baseline_flood_m2!==null && d.referenceResult && p.baseline_flood_m2<=d.referenceResult.grid.cell_m**2 && <p className="muted">{p.baseline_flood_m2 ? 'La referencia solo registra una celda inundada en esta zona.' : 'La referencia no alcanza el umbral de inundación en esta zona.'}</p>}
+    {p.evaluations===0 ? <p className="muted">No se encontraron alternativas que cumplan los criterios establecidos. No se ejecutó el motor. Revisa la superficie inundada, la región autorizada, la longitud o la capacidad.</p> : <>
       <p>{p.entries.length} recorridos · {p.evaluations} evaluaciones · {bytes(p.estimate)} estimados · perfil Evaluación de alternativas · {s && executionLabel(s)}</p>
       {p.entries.some(e=>(e.geometry.suggestion?.samples ?? 0)<2) && <p className="muted">La referencia no tiene una serie temporal suficiente. Las sugerencias usan solo los estados disponibles.</p>}
       {p.entries.map(({geometry,capacities},i)=><button className="quiet" key={i} aria-pressed={d.plannedGeometry===geometry} onClick={()=>d.setPlannedGeometry(geometry)}>
-        Ver recorrido {i+1}: {number(geometry.length_m)} m · {capacities.map(flowRate).join(' / ')} m³/s{geometry.ascending_segments ? ' · con ascensos' : ''}
+        Ver recorrido {i+1}: {number(geometry.length_m)} m · {capacities.map(flowRate).join(' / ')} m³/s{geometry.ascending_segments ? ' · con ascensos' : ''}{geometry.screening?.outside_target && ' · sale de la zona objetivo'}
       </button>)}
+      {d.plannedGeometry && <RouteExplanation g={d.plannedGeometry}/>}
       {p.estimate>p.space.usable && <p className="form-error">El lote supera el espacio utilizable estimado.</p>}
       <button className="primary" disabled={disabled || p.estimate>p.space.usable} onClick={()=>void action(async()=>{
         d.setBatch(await api<Batch>(`${url}/start`,post(JSON.stringify({token:p.token}))));setPlan(undefined);d.setPlannedGeometry(undefined);
       })}>Evaluar lote</button>
-    </>)}
+    </>}</>}
     {b && <><p role="status">{finished}{b.evaluations!==null ? ` de ${b.evaluations}` : ''} evaluaciones completas · {b.attempts.filter(e=>e.status==='failed').length} fallidas.
       {b.current && ` En curso: recorrido ${b.current.candidate}, ${flowRate(b.current.capacity_m3_s)} m³/s.`}
       {b.status==='stopped' && ' Lote detenido.'}{b.status==='recovered' && ' Solo se muestran intentos conservados en el catálogo.'}</p>
       {b.status==='running' && <button className="quiet" disabled={working||b.stop_requested} onClick={()=>void action(async()=>d.setBatch(await api<Batch>(`${root}/drainage/search/${b.id}/stop`,post('{}'))))}>Detener después del intento actual</button>}
-      {b.status!=='running' && !b.attempts.some(e=>e.satisfies) && <p>Ninguna alternativa satisface los criterios.</p>}
+      {b.settings && <p className="muted">Criterios del lote: reducción de al menos {number(b.settings.min_reduction_m2,2)} m² y perjuicio de hasta {number(b.settings.max_harm_m2)} m².</p>}
+      {b.legacy ? <p>Lote histórico. La búsqueda anterior no verificaba el recorrido completo respecto de la zona objetivo.</p> :
+        b.status!=='running' && !b.ranking.length && <p>No se encontraron alternativas que cumplan los criterios establecidos.</p>}
       {!!wanted.length && <div className="table-scroll"><table><thead><tr><th>Recorrido</th><th>m³/s</th><th>Reducción objetivo</th><th>Estado</th></tr></thead><tbody>
         {wanted.map((e,i)=><tr key={i}>
           <td>{e.id && e.status==='complete' && sim.history.some(r=>r.id===e.id) ? <button className="quiet" aria-pressed={d.alternative?.id===e.id} onClick={()=>{d.remove();d.setAlternativeId(e.id!);d.setView('difference');}}>Ver {e.candidate}</button>:e.candidate}</td>
           <td>{flowRate(e.capacity_m3_s)}</td><td>{e.metrics?.target ? `${number(-e.metrics.target.event_m2.delta || 0)} m²`:'No disponible'}</td>
-          <td>{e.status==='failed'?`Fallida: ${e.error ?? ''}`:e.satisfies?'Cumple':'No cumple'}</td></tr>)}
+          <td>{e.status==='failed'?`Fallida: ${e.error ?? ''}`:e.satisfies?(e.id===b.ranking[0]?'Mejor entre las evaluadas':'Cumple'):
+            e.failures?.map(reason=>reason==='benefit'?'Beneficio insuficiente':'Perjuicio excesivo').join(' · ') || 'Sin evaluación de criterios'}</td></tr>)}
       </tbody></table></div>}
     </>}
   </div>;
@@ -384,6 +420,9 @@ export function DrainConfiguration({d,sim,zone,onProcessing,active}: {d:Drainage
 }
 
 export function DrainViews({d}: {d:Drainage}) {
+  const geometry=d.alternative?.drainage;
+  const attempt=d.batch?.attempts.find(a=>a.id===d.alternative?.id);
+  const scopes=d.alternativeResult?.assessment?.scopes;
   return <div className="scenario">
     <VisibleRun run={d.displayRun} label={d.difference?'Intervención de la comparación':'Resultado en el mapa'}/>
     {!!d.alternatives.length && <>
@@ -393,6 +432,13 @@ export function DrainViews({d}: {d:Drainage}) {
       <label className="field">Escenario en el mapa<select value={d.view} onChange={e=>d.setView(e.target.value as View)}><option value="reference">Referencia</option><option value="intervention">Con drenaje</option><option value="difference">Mapa de diferencias</option></select></label>
       {d.alternative?.drainage && <button className="quiet" onClick={()=>d.editSaved(d.alternative!.drainage!)}>Editar una copia de la intervención</button>}
       {d.alternative?.scenario.profile==='alternatives' && <button className="quiet" disabled={d.batchRunning} onClick={()=>void d.detail(d.alternative!.id)}>Evaluar detalladamente</button>}
+      {d.view!=='reference' && geometry?.screening && <details className="advanced"><summary>Sector protegido y efectos simulados</summary>
+        <RouteExplanation g={geometry}/>
+        <p className="muted">{number(geometry.length_m)} m · {flowRate(geometry.capacity_m3_s)} m³/s. {attempt?.satisfies?'Cumple los criterios del lote.':attempt?.failures?.map(reason=>reason==='benefit'?'Beneficio insuficiente.':'Perjuicio excesivo.').join(' ')}</p>
+        {scopes?.target && <p className="muted">Reducción neta en la zona objetivo: {number(-scopes.target.event_m2.delta)} m².</p>}
+        {scopes?.domain && <p className="muted">Dominio: {number(scopes.domain.new_m2)} m² nuevos y {number(scopes.domain.aggravated_m2)} m² agravados.</p>}
+        {scopes?.outlet && <p className="muted">Entorno de descarga: {number(scopes.outlet.new_m2)} m² nuevos y {number(scopes.outlet.aggravated_m2)} m² agravados.</p>}
+      </details>}
     </>}
     {(d.validated?.data || d.alternative?.drainage) && <label className="base"><input type="checkbox" checked={d.showCells} onChange={e=>d.setShowCells(e.target.checked)} /> Centros de celdas de captación</label>}
     {d.difference && <>

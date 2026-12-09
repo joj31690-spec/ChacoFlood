@@ -51,25 +51,77 @@ class GeometryTests(TestCase):
     def test_routes_are_deterministic_and_avoid_nodata(self):
         z = np.tile(np.arange(15,0,-1,dtype='f4'),(11,1))
         z[3,5]=np.nan
-        target = np.zeros_like(z,dtype=bool);target[:,3:6]=True
-        activity = np.zeros_like(z);activity[2,4]=5;activity[8,4]=3
-        def find(mask=target,terrain=z,ascents=False):
-            return [discretize(p,self.grid,terrain) for p in a.routes(self.grid,terrain,mask,mask,activity,
-                    np.ones_like(z),np.zeros_like(z),100,3,allow_ascent=ascents)]
+        target = np.zeros_like(z,dtype=bool);target[:,3:10]=True
+        affected=np.zeros_like(target);affected[2:5,3:5]=True;affected[8,4]=True
+        peak = np.where(affected,.2,0.)
+        activity = np.zeros_like(z);activity[2,4]=5;activity[8,4]=9
+        def find(allowed=target,terrain=z,ascents=False,wet=affected):
+            sectors=a.flood_sectors(self.grid,wet,peak,wet*60.,target)
+            return [dict(discretize(p,self.grid,terrain),sector=info['sector']) for p,info in a.routes(
+                self.grid,terrain,target,wet,activity,np.ones_like(z),np.zeros_like(z),100,3,
+                authorized=allowed & np.isfinite(terrain),sectors=sectors,allow_ascent=ascents)]
         one,two=find(),find()
         self.assertTrue(one)
         self.assertEqual(one,two)
+        self.assertEqual(one[0]['sector']['area_m2'],600)
         self.assertEqual(len({tuple(p['capture_cells']) for p in one}),len(one))
         for p in one:
             self.assertNotIn(p['outlet_cell'],p['capture_cells'])
             self.assertEqual(p['ascending_segments'],0)
             self.assertLessEqual(p['length_m'],100.00001)
-        self.assertEqual(find(np.ones_like(target)),[])
+            self.assertTrue(s.route_allowed(p,self.grid,target,[],100))
+        self.assertEqual(find(wet=target),[])
         barrier = z.copy();barrier[:,5]+=20;barrier[:,3]+=20
         self.assertEqual(find(target,barrier),[])
         idealized=find(target,barrier,True)
         self.assertTrue(idealized)
         self.assertTrue(all(p['ascending_segments']>0 for p in idealized))
+
+    def test_geographic_selection_and_crossed_cells(self):
+        z=np.zeros((11,15),'f4')
+        w,so=self.xy(7,2)
+        e,n=self.xy(2,10)
+        bounds=(w,so,e,n)
+        result=dict(grid=self.grid,aoi_ring=s.search_ring({},bounds))
+        target=s.target_mask(None,result,bounds,z)[1]
+        self.assertTrue(target[4,5]); self.assertFalse(target[4,1])
+        self.assertFalse(s.authorized_cells(result,target,z,0,False)[4,1])
+        extension=s.authorized_cells(result,target,z,20,False)
+        self.assertTrue(extension[4,1]); self.assertFalse(extension[4,14])
+        g=discretize(Proposal(vertices=[self.xy(4,1),self.xy(4,5)],capacity_m3_s=1),self.grid,z)
+        self.assertFalse(s.route_allowed(g,self.grid,target,[],100))
+        self.assertTrue(s.route_allowed(g,self.grid,extension,[],100))
+        self.assertFalse(s.route_allowed(dict(g,discharge='external'),self.grid,extension,[],100))
+        extension[4,3]=False
+        self.assertFalse(s.route_allowed(g,self.grid,extension,[],100))
+        extension[4,3]=True;extension[4,5]=False
+        self.assertFalse(s.route_allowed(g,self.grid,extension,[],100))
+        ring=[(0,0),(5,0),(5,5),(3,5),(3,2),(2,2),(2,5),(0,5),(0,0)]
+        self.assertFalse(a.segment_inside((1,4),(4,4),ring))
+        self.assertTrue(a.segment_inside((1,1),(4,1),ring))
+
+    def test_no_dry_search_and_percentage_uses_reference_flood(self):
+        z=np.zeros((11,15),'f4')
+        result=dict(grid=self.grid,aoi_ring=s.search_ring({},(-64,-23,-63,-21)))
+        opts=s.Search(execution=dict(mode='sequential',ranks=1,threads=1),min_reduction_pct=25)
+        arrival=np.full_like(z,np.nan);arrival[4,5:9]=0.
+        with patch.object(s,'field',side_effect=[z,arrival]):
+            self.assertEqual(s.search_context((None,result),opts)[-2:],(400,100))
+        self.assertEqual(s.prepare_search((None,result),opts,(z,z==0,z>0,0,0)),[])
+
+    def test_rank_excludes_nonadmissible_for_all_objectives(self):
+        def record(id,gain,harm,length,capacity):
+            return dict(id=id,length_m=length,capacity_m3_s=capacity,metrics=dict(
+                target=dict(event_m2=dict(delta=-gain)),domain=dict(new_m2=harm,aggravated_m2=0)))
+        entries=[record('small',100,0,20,1),record('harmful',1000,500,30,1),
+                 record('balanced',400,0,100,3),record('protection',500,200,90,2),record('minimal',300,50,50,2)]
+        for objective in ('balanced','protection','minimal'):
+            ordering=a.rank(entries,dict(objective=objective,min_reduction_m2=300,max_harm_m2=200))
+            self.assertEqual(ordering[0],objective)
+            self.assertEqual(len(ordering),3)
+        self.assertEqual(entries[0]['failures'],['benefit'])
+        self.assertEqual(entries[1]['failures'],['harm'])
+        self.assertEqual(a.rank(entries,dict(objective='balanced',min_reduction_m2=2000,max_harm_m2=0)),[])
 
     def test_more_capacity_can_increase_harm(self):
         z=np.zeros((11,15),'f4')
@@ -90,7 +142,9 @@ class GeometryTests(TestCase):
                 entries.append(dict(id=str(q),metrics=stats,length_m=50,capacity_m3_s=q))
             self.assertEqual(entries[0]['metrics']['outlet']['aggravated_m2'],0)
             self.assertGreater(entries[1]['metrics']['outlet']['aggravated_m2'],0)
-            self.assertEqual(a.rank(entries,dict(objective='balanced',min_reduction_m2=100,max_harm_m2=0)),['0.2','4.0'])
+            self.assertEqual(a.rank(entries,dict(objective='balanced',min_reduction_m2=100,max_harm_m2=0)),[])
+            self.assertEqual(entries[0]['failures'],['benefit'])
+            self.assertIn('harm',entries[1]['failures'])
 
     def test_internal_recirculation_is_not_a_volume_loss(self):
         with TemporaryDirectory() as tmp:
