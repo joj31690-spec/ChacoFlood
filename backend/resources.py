@@ -65,7 +65,7 @@ def mpi_info(launcher, affinity):
 
 def available_resources(*, node_only=False):
     affinity = sorted(os.sched_getaffinity(0)) if hasattr(os,'sched_getaffinity') else list(range(os.cpu_count() or 1))
-    budgets, memory = [], []
+    budgets, memory, memory_limits = [], [], []
     for name,path in cgroup_paths():
         if not name:
             quota = read(path/'cpu.max').split()
@@ -81,9 +81,13 @@ def available_resources(*, node_only=False):
             maximum, current = read(path/'memory.limit_in_bytes'), read(path/'memory.usage_in_bytes')
         else:
             continue
-        if maximum.isdigit() and current.isdigit() and int(maximum)<2**60:
-            memory.append(max(0,int(maximum)-int(current)))
-    host_memory = re.search(r'^MemAvailable:\s+(\d+) kB',read('/proc/meminfo'),re.M)
+        if maximum.isdigit() and int(maximum)<2**60:
+            memory_limits.append(int(maximum))
+            if current.isdigit():
+                memory.append(max(0,int(maximum)-int(current)))
+    meminfo = read('/proc/meminfo')
+    host_memory = re.search(r'^MemAvailable:\s+(\d+) kB',meminfo,re.M)
+    total_memory = re.search(r'^MemTotal:\s+(\d+) kB',meminfo,re.M)
     if host_memory:
         memory.append(int(host_memory[1])*1024)
     quota = min(budgets,default=None)
@@ -108,6 +112,7 @@ def available_resources(*, node_only=False):
     return dict(logical_cpus=os.cpu_count(), affinity=affinity, cpu_quota=quota, recommended=recommended,
                 node_cpus=effective, **({} if node_only else dict(deployment=MODE, mpi_error=error, mpi_hosts=hosts)),
                 mpi_slots=slots, mpi_version=version, memory_available=min(memory,default=None),
+                memory_limit=min(memory_limits,default=None), memory_total=int(total_memory[1])*1024 if total_memory else None,
                 rank_limit=min(MAX_RANKS,rank_budget,slots if slots is not None else rank_budget),
                 threads_limit=min(MAX_THREADS,effective,int(thread_limit) if thread_limit.isdigit() and int(thread_limit)>0 else MAX_THREADS),
                 app_max_ranks=MAX_RANKS, app_max_threads=MAX_THREADS, oversubscription_allowed=False)

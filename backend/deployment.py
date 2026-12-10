@@ -10,6 +10,9 @@ import subprocess
 import sys
 from urllib.request import urlopen
 
+from .performance import INFRASTRUCTURE_SCHEMA
+from .resources import read
+
 
 ROOT = Path(__file__).resolve().parents[1]
 SSH = ROOT/'docker/mpi-ssh.sh'
@@ -60,19 +63,58 @@ def engine_path():
     return Path(os.getenv('CHACOFLOOD_ENGINE',ROOT/'engine/build')).resolve()/'simulate-mpi'
 
 
-def probe():
+def runtime_fingerprint(engine):
+    """Record linked library contents, without depending on paths or load addresses."""
+    result = subprocess.run(['ldd', engine],capture_output=True,text=True,timeout=3,check=True,
+                            env=dict(os.environ, LC_ALL='C'))
+    libraries = {}
+    for line in result.stdout.splitlines():
+        parts = line.split()
+        if len(parts)>2 and parts[1]=='=>' and parts[2]=='not':
+            raise ValueError('No se pudo identificar una biblioteca del motor.')
+        if parts:
+            path = parts[2] if len(parts)>2 and parts[1]=='=>' else parts[0]
+            if path.startswith('/'):
+                libraries[parts[0] if '=>' in parts else Path(path).name] = hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    if not libraries:
+        raise ValueError('No se pudieron identificar las bibliotecas del motor.')
+    return dict(binary=hashlib.sha256(Path(engine).read_bytes()).hexdigest(), libraries=libraries)
+
+
+def threading_environment(env):
+    return {k:v for k,v in env.items() if k.startswith(('OMP_','GOMP_','KMP_','OMPI_MCA_','PMIX_MCA_','PRTE_MCA_'))}
+
+
+def node_environment(resources):
+    # The kernel boot ID is shared by Compose containers on one host. Use a
+    # digest and require fresh measurements after a reboot rather than guessing.
+    boot = read('/proc/sys/kernel/random/boot_id')
+    cpu = re.search(r'^model name\s*:\s*(.+)$',read('/proc/cpuinfo'),re.M)
+    return {k:resources[k] for k in ('logical_cpus','node_cpus','threads_limit','affinity','cpu_quota',
+                                     'memory_limit','memory_total','mpi_version')} | dict(
+        boot_fingerprint=hashlib.sha256(boot.encode()).hexdigest() if boot else None,
+        machine=os.uname().machine, kernel=os.uname().release, cpu_model=cpu[1] if cpu else None,
+        threading_environment=threading_environment(os.environ))
+
+
+def probe(*, infrastructure=False):
     from .resources import available_resources
     resources = available_resources(node_only=True)
     engine = engine_path()
     if not os.access(engine,os.X_OK) or not shutil.which('orted') or not resources['mpi_version']:
         raise ValueError('Falta el motor MPI o el runtime OpenMPI 4.')
-    return {k:resources[k] for k in ('node_cpus','threads_limit','affinity','cpu_quota','mpi_version','memory_available')} | dict(
+    result = {k:resources[k] for k in ('node_cpus','threads_limit','affinity','cpu_quota','mpi_version','memory_available')} | dict(
         host=socket.gethostname(), binary=hashlib.sha256(engine.read_bytes()).hexdigest(),
         engine=str(engine))
+    if infrastructure:
+        result['infrastructure'] = node_environment(resources) | dict(host=result['host'], runtime=runtime_fingerprint(engine))
+    return result
 
 
-def worker_probe(host):
+def worker_probe(host, *, infrastructure=False):
     command = os.getenv('CHACOFLOOD_MPI_PROBE', 'cd /opt/chaco && /opt/venv/bin/python -m backend.deployment probe')
+    if infrastructure:
+        command += ' --infrastructure'
     try:
         result = subprocess.run([SSH,host,command],capture_output=True,text=True,timeout=5)
         if result.returncode:
@@ -86,6 +128,54 @@ def worker_probe(host):
         return node
     except (ValueError,OSError,subprocess.TimeoutExpired) as exc:
         raise ConnectionError(f'Worker {host} no preparado o inaccesible: {exc}.') from exc
+
+
+def infrastructure_snapshot(resources, engines, allocation_nodes):
+    """Capture available nodes, even for a launch that only uses Master."""
+    master = node_environment(resources)
+    name = socket.gethostname()
+    runtimes, inventory = {}, {}
+    gaps = []
+    for variant, engine in engines.items():
+        try:
+            runtimes[variant] = runtime_fingerprint(engine) if os.access(engine,os.X_OK) else 'unavailable'
+        except (ValueError,OSError,subprocess.SubprocessError):
+            gaps.append(f'runtime:{variant}')
+    master |= dict(host=name, runtime=runtimes.get('mpi'))
+    configured = resources.get('mpi_hosts',{}) if REMOTE else {name:resources['mpi_slots']}
+    if REMOTE and (not configured or resources.get('mpi_error')):
+        gaps.append('node_inventory')
+    allocated = {node['address']:node for node in allocation_nodes}
+    seen = {name}
+    for host,slots in configured.items():
+        if host==name:
+            node = master
+        else:
+            try:
+                node = worker_probe(host,infrastructure=True).get('infrastructure')
+            except ConnectionError:
+                node = None
+            if not isinstance(node,dict) or not node.get('host') or node['host'] in seen or (MODE=='compose' and node['host']!=host):
+                gaps.append(f'node:{host}')
+                inventory[host] = dict(slots=slots)
+                continue
+            seen.add(node['host'])
+        if not all(node.get(k) for k in ('boot_fingerprint','cpu_model','memory_total')):
+            gaps.append(f'node:{host}')
+        if REMOTE and (not isinstance(node.get('runtime'),dict) or not node.get('mpi_version')):
+            gaps.append(f'runtime:{host}')
+        if host in allocated and any(node.get(k)!=allocated[host][k] for k in
+                                     ('host','node_cpus','affinity','cpu_quota','threads_limit','mpi_version')):
+            gaps.append(f'node:{host}')
+        if host in allocated and (not isinstance(node.get('runtime'),dict) or node['runtime'].get('binary')!=allocated[host]['binary']):
+            gaps.append(f'runtime:{host}')
+        inventory[host] = dict(slots=slots, **node)
+    if not master['boot_fingerprint']:
+        gaps.append('boot_fingerprint')
+    snapshot = dict(schema=INFRASTRUCTURE_SCHEMA, nodes=inventory, engines=runtimes,
+                    shared_cpu_cap=os.getenv('CHACOFLOOD_SHARED_CPUS','') if REMOTE else '',
+                    rank_limit=resources['rank_limit'])
+    return snapshot, sorted(set(gaps))
 
 
 def check_allocation(ranks, threads):
@@ -119,7 +209,7 @@ def base_health():
 
 if __name__ == '__main__':
     if sys.argv[1] == 'probe':
-        print(json.dumps(probe()))
+        print(json.dumps(probe(infrastructure='--infrastructure' in sys.argv[2:])))
     elif sys.argv[1] == 'health':
         with urlopen('http://127.0.0.1:8000/api/health',timeout=2) as response:
             sys.exit(0 if response.status==200 and base_health() else 1)

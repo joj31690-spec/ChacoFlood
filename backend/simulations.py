@@ -39,8 +39,9 @@ from scripts.export_simulation_dem import export_dem
 from .drainage import (Proposal, Evaluation, Execution, discretize, write_contract, categories, capacity_suggestion,
                        change, extent_categories, DIFFERENCE_COLORS, EXTENT_COLORS)
 from .resources import available_resources, local_mpi_flags, MAX_RANKS, MAX_THREADS
-from .deployment import MODE, REMOTE, check_allocation, launch_flags, mpi_hosts, probe, worker_probe
-from .performance import compare, identity, positive, scenario_work, SCOPE
+from .deployment import (MODE, REMOTE, check_allocation, infrastructure_snapshot, launch_flags,
+                         mpi_hosts, probe, worker_probe)
+from .performance import allocation_problem, compare, identity, positive, scenario_work, SCOPE
 from . import alternatives as screening
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -319,15 +320,20 @@ def performance_for(directory, result, measurement):
     expected = [n['host'] for n in nodes for _ in range(n['ranks'])]
     topology_ok = (len(ranks)==scenario['ranks'] and all(r['threads']==scenario['threads'] and r.get('affinity') for r in ranks)
                    and ([r['host'] for r in ranks]==expected if nodes else len(hosts)==1) and not overflow)
-    context = measurement['context']
-    environment = dict(**context, hosts=hosts, compiler=build['compiler'], flags=build['flags'],
-                       launcher_mpi=resources['mpi_version'], cpu_affinity=resources['affinity'], cpu_quota=resources['cpu_quota'],
-                        cpu_logical=resources['logical_cpus'], policy='distributed-scheduler-v1' if nodes else 'local-disjoint-ranks-v1') if topology_ok and build['compiler'] and build['flags'] else None
+    environment = dict(**measurement['context'], **measurement['infrastructure'],
+                       compiler=build['compiler'], flags=build['flags'], launcher_mpi=resources['mpi_version'],
+                       cpu_affinity=resources['affinity'], cpu_quota=resources['cpu_quota'],
+                       cpu_logical=resources['logical_cpus'])
+    gaps = measurement['infrastructure_gaps']
+    if not build['compiler'] or not build['flags']:
+        gaps.append('build')
+    policy = 'distributed-scheduler-v1' if nodes else 'local-disjoint-ranks-v1'
     return dict(scope=SCOPE, kernel_s=seconds('kernel_s'), engine_s=seconds('engine_s'),
                 resources=actual or None, requested=scenario['ranks']*scenario['threads'],
                 oversubscribed=overflow, topology_verified=topology_ok, hosts=hosts, build=build,
                 binary_sha256=measurement['binary'], work=work, scenario_hash=identity(work) if work else None,
-                deployment=MODE, nodes=nodes, environment=environment, environment_hash=identity(environment) if environment else None)
+                 deployment=MODE, nodes=nodes, placement_policy=policy, environment=environment,
+                 environment_hash=identity(environment) if not gaps else None, infrastructure_gaps=gaps)
 
 
 async def stop_child(process):
@@ -419,18 +425,24 @@ async def execute(directory, state, p, dem, cfg, original=None):
                 env.pop('CHACOFLOOD_LOCAL_CPUS',None)
             drain = state.get('drainage')
             def identify_inputs():
+                engines = {mode:program(mode) for mode in ('sequential','openmp','mpi')}
+                infrastructure,gaps = infrastructure_snapshot(resources,engines,nodes)
+                binary = digest_file(program(p.mode))
+                runtime = infrastructure['engines'].get('mpi' if p.mode=='hybrid' else p.mode)
+                if not isinstance(runtime,dict) or runtime.get('binary')!=binary:
+                    gaps.append(f'runtime:{p.mode}')
                 cpu = next((line.split(':',1)[1].strip() for line in Path('/proc/cpuinfo').read_text().splitlines()
-                            if line.startswith('model name')),None)
+                             if line.startswith('model name')),None)
                 return dict(inputs=dict(terrain=digest_file(raw), rain_mask=digest_file(mask), aoi_mask=digest_file(aoi),
                                         drainage_geometry=identity(dict(vertices=drain['vertices'], cells=drain['capture_cells'])) if drain else None,
                                         drainage_capacity=drain['capacity_m3_s'] if drain else None,
                                         drainage_outlet=dict(center=drain['outlet_center'], type=drain['discharge']) if drain else None,
                                          drainage_contract=digest_file(contract)), resources=resources, nodes=nodes,
-                             binary=digest_file(program(p.mode)), context=dict(service_host=socket.gethostname(),
-                                kernel=os.uname().release, machine=os.uname().machine, cpu_model=cpu,
-                                **(dict(deployment=MODE, cpu_budget=resources['recommended'],
-                                        node_limits=[{k:v for k,v in n.items() if k in ('host','affinity','cpu_quota','node_cpus')} for n in nodes]) if REMOTE else {}),
-                                threading_environment={k:v for k,v in env.items() if k.startswith(('OMP_','GOMP_','KMP_'))}))
+                              binary=binary, infrastructure=infrastructure, infrastructure_gaps=gaps,
+                              context=dict(service_host=socket.gethostname(),
+                                 kernel=os.uname().release, machine=os.uname().machine, cpu_model=cpu,
+                                 deployment=MODE, cpu_budget=resources['recommended'],
+                                 threading_environment={k:v for k,v in env.items() if k.startswith(('OMP_','GOMP_','KMP_'))}))
             measurement = await asyncio.to_thread(identify_inputs)
             if stopping:
                 raise RuntimeError('Se detuvo el servicio antes de iniciar el motor.')
@@ -993,17 +1005,19 @@ async def compare_performance(body: BenchmarkSelection):
         directory,result = completed(run_id)
         s = state_for(directory)
         return s, result.get('performance') or {}, result['ranks']
-    baseline = None
+    baseline = baseline_problem = None
     if body.baseline:
         s, baseline, ranks = item(body.baseline)
         if s['scenario']['mode']!='sequential' or len(ranks)!=1 or ranks[0]['threads']!=1:
             raise HTTPException(422,'La referencia debe ser secuencial, con un rank y un hilo.')
+        baseline_problem = allocation_problem(baseline,s['scenario'],ranks)
     rows = []
     chosen = dict.fromkeys(([body.baseline] if body.baseline else []) + body.ids)
     for i in chosen:
         s, perf, ranks = item(i)
         rows.append(dict(run=s, performance=perf or None, ranks=ranks, is_baseline=i==body.baseline,
-                         **compare(baseline,perf,body.metric)))
+                         **compare(baseline,perf,body.metric,base_problem=baseline_problem,
+                                   target_problem=allocation_problem(perf,s['scenario'],ranks))))
     return dict(metric=body.metric, baseline=body.baseline.hex if body.baseline else None,
                 scenario=baseline.get('work') if baseline else None, rows=rows)
 

@@ -9,10 +9,10 @@ type Execution = Pick<Scenario,'mode'|'threads'|'ranks'>;
 type Work = Record<string,unknown> & Pick<Scenario,'domain'|'rain_mm_h'|'rain_region'|'rain_minutes'|'total_minutes'|'dt_s'|'save_s'> & {steps:number;grid:Replay['grid'];drainage_capacity:number|null};
 type Perf = {resources:number|null;requested:number;scope:string;kernel_s:number|null;engine_s:number|null;oversubscribed:boolean;
   scenario_hash:string|null;environment_hash:string|null;hosts:string[];environment:Record<string,unknown>|null;build:{source?:string;compiler?:string;flags?:string};binary_sha256:string};
-type Status = 'unverified'|'different'|'equal'|'no_reference';
 type Row = {run:Run;performance:Perf|null;ranks:Rank[];is_baseline:boolean;time_s:number|null;
-  relative:{speedup:number;efficiency_pct:number;reduction_pct:number}|null;work_status:Status;environment_status:Status;
-  work_differences:string[];environment_differences:string[];time_scope_compatible:boolean};
+  relative:{speedup:number;efficiency_pct:number;reduction_pct:number}|null;
+  comparison_status:'controlled'|'indicative'|'incompatible'|'insufficient';comparison_reason:string|null;
+  work_differences:string[];environment_differences:string[];infrastructure_gaps:string[]};
 type Comparison = {scenario:Work|null;rows:Row[]};
 type Metric = 'kernel_s'|'engine_s';
 
@@ -74,26 +74,47 @@ const labels:Record<string,string> = {domain:'Dominio', rain_mm_h:'Intensidad de
   drainage_geometry:'Geometría del drenaje',drainage_capacity:'Capacidad del drenaje',drainage_outlet:'Descarga del drenaje',drainage_contract:'Contrato del drenaje',
   service_host:'Equipo del servicio',hosts:'Hosts de los ranks',cpu_model:'Modelo de CPU',cpu_logical:'CPU lógicas',cpu_affinity:'Afinidad del servicio',cpu_quota:'Cuota de CPU',
   compiler:'Compilador',flags:'Opciones de compilación',launcher_mpi:'Lanzador MPI',machine:'Arquitectura',kernel:'Kernel del sistema',policy:'Política de afinidad',threading_environment:'Entorno OpenMP',
-  deployment:'Tipo de despliegue',cpu_budget:'Presupuesto de CPU',node_limits:'Límites de los nodos'};
-const label = (k:string) => labels[k] ?? k;
+  deployment:'Tipo de despliegue',cpu_budget:'Presupuesto de CPU',node_limits:'Límites de los nodos participantes',
+  nodes:'Inventario y configuración de nodos',engines:'Motores y bibliotecas',shared_cpu_cap:'Presupuesto compartido configurado',rank_limit:'Límite de ranks',
+  boot_fingerprint:'Identidad del anfitrión durante el arranque registrado',affinity:'Afinidad disponible',node_cpus:'CPU efectivas del nodo',
+  mpi_version:'Versión de OpenMPI',threads_limit:'Límite de hilos',memory_limit:'Límite de memoria',memory_total:'Memoria del equipo',slots:'Slots MPI',
+  legacy_infrastructure:'Identidad del anfitrión, inventario completo de nodos y bibliotecas de los motores',
+  node_inventory:'Inventario de nodos',build:'Compilación del motor'};
+const label = (k:string) => {
+  const [section,name,field] = k.split(':');
+  if (section==='nodes' && field) return `${name}: ${labels[field] ?? field}`;
+  if (section==='node') return `configuración de ${name}`;
+  if (section==='engines' || section==='runtime') return `motor y bibliotecas de ${name}`;
+  return labels[k] ?? k;
+};
 const reading = (v:number|null|undefined,digits=3) => v == null ? '—' : number(v,digits);
 const seconds = (v:number|null|undefined) => v == null ? 'No medido' : `${reading(v,6)} s`;
 
 function comparability(row:Row) {
-  if (row.work_status==='no_reference') return 'Sin referencia secuencial';
-  if (row.work_status==='unverified') return 'Trabajo no verificable con los metadatos guardados';
-  if (row.work_status==='different') return `Trabajo distinto: ${row.work_differences.map(label).join(', ')}. Reproduce las mismas condiciones de la referencia.`;
-  if (row.environment_status==='different') return `Mismo trabajo, distinto entorno: ${row.environment_differences.map(label).join(', ')}.`;
-  if (row.environment_status==='unverified') return 'Mismo trabajo; entorno o recursos no verificables';
-  return row.relative ? (row.is_baseline?'Referencia secuencial':'Comparable') : 'Sin tiempos válidos del mismo alcance';
+  if (row.comparison_status==='controlled') return row.is_baseline?'Referencia secuencial · Controlada':'Controlada';
+  if (row.comparison_status==='indicative') {
+    const missing = row.infrastructure_gaps.map(label).join(', ') || 'identidad de la infraestructura';
+    return `${row.is_baseline?'Referencia secuencial · ':''}Orientativa. Sin verificar: ${missing}.`;
+  }
+  if (row.comparison_reason==='different_work') return `Escenarios incompatibles: ${row.work_differences.map(label).join(', ')}.`;
+  if (row.comparison_reason==='different_infrastructure') return `Infraestructura incompatible: ${row.environment_differences.map(label).join(', ')}.`;
+  if (row.comparison_reason==='different_scope') return 'Mediciones incompatibles: distinto alcance temporal.';
+  if (row.comparison_reason==='no_reference') return 'Sin referencia secuencial.';
+  const reference = row.comparison_reason?.startsWith('reference_');
+  const reasons:Record<string,string> = {missing_work:'No se puede verificar que el trabajo sea el mismo.',
+    missing_scope:'Falta el alcance temporal de una de las mediciones.', invalid_time_or_resources:'Falta un tiempo positivo o un valor válido de recursos.',
+    oversubscribed:'Se registró sobresuscripción.',allocation_unverified:'No se pudo verificar la asignación de recursos.',
+    allocation_inconsistent:'Los ranks, hilos o recursos registrados no coinciden con la configuración.'};
+  const code = row.comparison_reason?.replace(/^reference_/,'') ?? '';
+  return `Información insuficiente${reference?' en la referencia':''}. ${reasons[code] ?? ''}`;
 }
 
-function Bars({title,rows,value,unit}: {title:string;rows:Row[];value:(r:Row)=>number|null|undefined;unit:string}) {
+function Bars({title,rows,value,unit,relative=false}: {title:string;rows:Row[];value:(r:Row)=>number|null|undefined;unit:string;relative?:boolean}) {
   const items = rows.flatMap(r=>{const n=value(r);return n!=null ? [{r,n}] : [];});
   const max = Math.max(0,...items.map(x=>x.n));
   return <figure className="perf-chart"><figcaption>{title}</figcaption>{max>0 ? <ul>{items.map(({r,n})=><li key={r.run.id}>
     <span title={runTitle(r.run)}>{r.run.name || `${modeName(r.run.scenario.mode)} ${r.run.scenario.ranks}×${r.run.scenario.threads} · ${r.run.id.slice(0,6)}`}</span>
-    <div className="perf-track" aria-hidden="true"><span style={{width:`${100*n/max}%`}}/></div><span>{reading(n,6)} {unit}</span>
+    <div className="perf-track" aria-hidden="true"><span style={{width:`${100*n/max}%`}}/></div><span>{reading(n,6)} {unit}{relative && r.comparison_status==='indicative' && ' · Orientativa'}</span>
   </li>)}</ul> : <p className="muted">Sin datos comparables para este gráfico.</p>}</figure>;
 }
 
@@ -120,10 +141,10 @@ export function PerformanceComparison({sim}: {sim:Simulation}) {
   const named = (r:Run) => sim.history.find(x=>x.id===r.id) ?? r;
   const displayRows = rows.map(r=>({...r,run:named(r.run)}));
   return <section className="map-card performance"><h2>Comparación de rendimiento</h2>
-    <p>Selecciona ejecuciones guardadas. La aceleración, la eficiencia y la reducción requieren una referencia secuencial con el mismo trabajo, entorno verificado y alcance temporal.</p>
+    <p>Selecciona ejecuciones guardadas con el mismo trabajo y alcance temporal. Una comparación controlada requiere verificar la infraestructura experimental: el equipo, los nodos disponibles, sus límites, los motores y sus bibliotecas. Los ranks, hilos y nodos utilizados en cada ejecución pueden variar.</p>
     <div className="manager-controls"><label className="field">Referencia secuencial<select value={base} onChange={e=>setBaseline(e.target.value)}><option value="">Sin referencia</option>
       {sequential.map(r=><option key={r.id} value={r.id}>{runTitle(r)}</option>)}</select></label>
-      <label className="field">Alcance del tiempo<select value={metric} onChange={e=>setMetric(e.target.value as Metric)}><option value="kernel_s">Núcleo computacional</option><option value="engine_s">Total del motor</option></select></label></div>
+      <label className="field">Alcance del tiempo<select value={metric} onChange={e=>setMetric(e.target.value as Metric)}><option value="kernel_s">Núcleo computacional</option><option value="engine_s">Total instrumentado del motor</option></select></label></div>
     <fieldset className="perf-choices"><legend>Ejecuciones comparadas</legend>
       {sim.history.length ? sim.history.map(r=><label key={r.id}><input type="checkbox" checked={r.id===base || ids.includes(r.id)} disabled={r.id===base}
         onChange={e=>setSelected(all=>e.target.checked?[...all,r.id]:all.filter(i=>i!==r.id))}/> {runTitle(r)} · {r.scenario.ranks}×{r.scenario.threads}</label>) : <p>No hay resultados guardados.</p>}
@@ -132,12 +153,13 @@ export function PerformanceComparison({sim}: {sim:Simulation}) {
     {current?.error && <p className="form-error" role="alert">{current.error}</p>}
     {(base || !!ids.length) && !current && <p role="status">Consultando las mediciones…</p>}
     {!!rows.length && <>
+      {rows.some(r=>r.comparison_status==='indicative') && <p role="status"><strong>Comparación orientativa.</strong> Las métricas marcadas como orientativas no son resultados de un experimento controlado. Para obtenerlos, registra una nueva referencia y nuevas ejecuciones en la misma infraestructura verificable.</p>}
       <div className="table-scroll"><table><thead><tr>{['Resultado','Modalidad','Ranks','Hilos por rank','Recursos efectivos','Tiempo (s)','Speedup','Eficiencia (%)','Reducción (%)','Comparabilidad'].map(h=><th key={h} scope="col">{h}</th>)}</tr></thead><tbody>
         {displayRows.map(r=><tr key={r.run.id}><th scope="row">{runTitle(r.run)}</th><td>{modeName(r.run.scenario.mode)}</td><td>{r.ranks.length}</td><td>{[...new Set(r.ranks.map(x=>x.threads))].join(', ')}</td>
-          <td>{reading(r.performance?.resources)}</td><td>{reading(r.time_s,6)}</td><td>{reading(r.relative?.speedup)}</td><td>{reading(r.relative?.efficiency_pct)}</td>
-          <td>{reading(r.relative?.reduction_pct)}{(r.relative?.reduction_pct ?? 0)<0 && ' (aumento)'}</td><td>{comparability(r)}</td></tr>)}
+          <td>{reading(r.performance?.resources)}</td><td>{reading(r.time_s,6)}</td><td>{reading(r.relative?.speedup,4)}</td><td>{reading(r.relative?.efficiency_pct,2)}</td>
+          <td>{reading(r.relative?.reduction_pct,2)}{(r.relative?.reduction_pct ?? 0)<0 && ' (aumento)'}</td><td>{comparability(r)}</td></tr>)}
       </tbody></table></div>
-      <div className="perf-charts"><Bars title="Tiempos" rows={displayRows} value={r=>r.time_s} unit="s"/><Bars title="Speedup" rows={displayRows} value={r=>r.relative?.speedup} unit="×"/><Bars title="Eficiencia" rows={displayRows} value={r=>r.relative?.efficiency_pct} unit="%"/></div>
+      <div className="perf-charts"><Bars title={metric==='kernel_s'?'Tiempos del núcleo computacional':'Tiempos del total instrumentado del motor'} rows={displayRows} value={r=>r.time_s} unit="s"/><Bars title="Speedup" rows={displayRows} value={r=>r.relative?.speedup} unit="×" relative/><Bars title="Eficiencia" rows={displayRows} value={r=>r.relative?.efficiency_pct} unit="%" relative/></div>
       <details><summary>Mediciones y entorno por ejecución</summary>{displayRows.map(r=><details key={r.run.id}><summary>{runTitle(r.run)}</summary>
         <p>FastAPI: {seconds(r.run.application_s)} · P solicitados: {r.run.scenario.ranks*r.run.scenario.threads} · Sobresuscripción: {r.performance ? r.performance.oversubscribed?'Sí':'No':'No registrada'}.</p>
         <p>Compilación: {r.performance?.build.compiler || 'No registrada'} {r.performance?.build.flags && `· ${r.performance.build.flags}`}.</p>
