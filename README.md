@@ -1,92 +1,47 @@
 # ChacoFlood
 
-**Simulación de inundaciones y evaluación de drenaje pluvial mediante computación paralela y distribuida.**
-
-ChacoFlood es una plataforma académica para estudiar la escorrentía superficial en Yacuiba, Tarija, Bolivia. En una zona donde el relieve conecta laderas, áreas bajas y sectores urbanos, interesa saber por dónde podría circular el agua, dónde se acumularía y qué efectos tendría trasladarla mediante un drenaje. El visor muestra el terreno; el simulador calcula cómo evoluciona el agua bajo una lluvia hipotética y permite comparar el escenario sin intervención con alternativas sobre la misma grilla.
-
-Los mapas representan resultados del modelo, no registros de inundaciones. El estudio no presupone que toda crecida provenga de la serranía. La plataforma apoya el análisis exploratorio y la enseñanza; no ofrece predicción operativa ni alertas.
+ChacoFlood es una plataforma académica para simular inundaciones territoriales y urbanas en Yacuiba, Tarija, Bolivia. La escorrentía conecta laderas, zonas bajas y calles; el simulador permite estudiar dónde se acumularía el agua bajo una lluvia hipotética y qué efectos tendría redistribuirla mediante drenaje. El mismo motor C++ puede ejecutar el cálculo en secuencial, OpenMP, OpenMPI o en modalidad híbrida.
 
 ## Funcionalidades
 
-| Apartado | Qué permite hacer |
-| --- | --- |
-| **Diagnóstico territorial** | Explorar elevación, pendiente, dirección D8 y acumulación topográfica. Consultar puntos, fuente y resolución. La acumulación D8 cuenta celdas contribuyentes, no agua simulada. |
-| **Simulación de inundaciones** | Definir intensidad, duración, pérdidas y región de lluvia. Explorar profundidad por instante, corrientes, flujo acumulado, procedencia, tiempo de llegada, pico y duración según el perfil elegido. |
-| **Evaluación de drenaje** | Dibujar un recorrido manual o generar candidatos para una zona objetivo. Revisar captación, conducción, capacidad sugerida y perfil longitudinal. Comparar protección, áreas nuevas o agravadas y efectos en la descarga mediante indicadores y mapas de diferencias. |
-| **Procesamiento** | Ejecutar en modo secuencial, OpenMP, MPI o híbrido. Revisar hosts, ranks, hilos, bloques, tiempos, halos y agua transferida. Comparar rendimiento con una referencia secuencial equivalente. |
+| Apartado | Alcance |
+|---|---|
+| Diagnóstico territorial | Elevación, pendiente, dirección D8 y acumulación topográfica. D8 no mide agua simulada. |
+| Simulación de inundaciones | Configuración del evento, condiciones iniciales y de borde, visualización de profundidad, corrientes e indicadores según el perfil. |
+| Modelo territorial | Intercambio superficial entre celdas de 30 m en todo el dominio. |
+| Modelo de calles urbanas | Segmentos e intersecciones acoplados a la superficie residual del terreno. |
+| Evaluación de drenaje | Comparación con una referencia; el drenaje territorial capta y descarga dentro o fuera del dominio. |
+| Alcantarillado pluvial | Planificador y editor manual de sumideros y un colector hipotético; evaluación de capacidad y receptor. |
+| Procesamiento | Asignación por ranks e hilos, bloques, tiempos, RSS y comparación de rendimiento entre corridas compatibles. |
 
-## Capturas de la plataforma
-
-| Diagnóstico territorial | Simulación de inundaciones |
-| --- | --- |
-| ![Mapa de elevación de Yacuiba en el diagnóstico territorial](docs/images/diagnostico.png) | ![Profundidad y corrientes de una simulación hipotética](docs/images/inundacion.png) |
-
-| Evaluación de drenaje | Procesamiento |
-| --- | --- |
-| ![Plan de búsqueda automática de recorridos de drenaje](docs/images/drenaje.png) | ![Comparación de ejecuciones en Procesamiento](docs/images/procesamiento.png) |
-
-![Mapa de diferencias y comparación de una intervención con la referencia](docs/images/comparacion-drenaje.png)
-
-## Arquitectura y procesamiento
-
-![Arquitectura Compose: navegador, frontend, Master con rank 0, dos Workers MPI y almacenamiento de Master](docs/images/arquitectura.svg)
-
-<details>
-<summary>Diagrama en Mermaid</summary>
+## Arquitectura
 
 ```mermaid
 flowchart LR
-    B["Navegador"] --> F["Frontend React y Leaflet · Nginx"]
-    F -->|"/api"| A
-    subgraph M["Master"]
-        A["FastAPI"] --> E["Motor C++ · secuencial, OpenMP o rank 0"]
+    B[Navegador: React y Leaflet] <-->|HTTP| F[Frontend Nginx]
+    F -->|Proxy /api| A
+    subgraph M[Master]
+        A[Backend FastAPI] --> E[Motor C++: proceso local o rank 0]
     end
-    subgraph W1["Worker 1"]
-        R1["Motor C++ · rank MPI · OpenMP en híbrido"]
-    end
-    subgraph W2["Worker 2"]
-        R2["Motor C++ · rank MPI · OpenMP en híbrido"]
-    end
-    E <-->|"MPI · halos y resultados"| R1
-    E <-->|"MPI · reparto y consolidación"| R2
-    R1 <-->|"MPI · halos si son vecinos"| R2
-    D[("Datos geográficos · solo lectura")] --> A
-    A <--> P[("Configuración y resultados persistentes")]
+    E <-->|MPI| W1[Worker 1: motor C++ rank 1]
+    E <-->|Colectivas MPI| W2[Worker 2: motor C++ rank 2]
+    W1 <-->|MPI entre vecinos| W2
+    A <--> R[(Almacenamiento de resultados)]
+    E --> R
 ```
 
-</details>
+Los tres nodos de cómputo comparten una VM. Rank 0 también calcula. MPI 3×1 usa los tres nodos; híbrida 2×2 usa Master y Worker 1; secuencial y OpenMP calculan en Master.
 
-El modo **secuencial** usa un proceso y un hilo como referencia. **OpenMP** reparte trabajo entre hilos que comparten memoria. **OpenMPI** ejecuta ranks con memoria independiente y un hilo de cálculo por rank. El modo **híbrido** combina ranks MPI e hilos OpenMP. En MPI, rank 0 lee las entradas, reparte bloques de filas contiguas, calcula su propio bloque y consolida las salidas. Los ranks intercambian filas de borde o halos para calcular y aplicar las mismas transferencias entre bloques.
+## Tecnologías y requisitos
 
-Compose levanta tres contenedores computacionales, además del frontend. La configuración predeterminada usa `master`, `worker1` y `worker2` en MPI `3 × 1`; el ejemplo híbrido `2 × 2` usa Master y Worker 1. Un rank es un proceso, un hilo es una unidad de ejecución dentro de él, y los contenedores comparten los recursos de la misma máquina. En modo nativo Vite sustituye a Nginx y, por defecto, los ranks se ejecutan localmente. Véase [Despliegue](docs/despliegue.md) para el transporte SSH, los volúmenes y la configuración de hosts independientes.
-
-## Modelo matemático
-
-Cada celda de lado $d=30\,\mathrm{m}$ tiene área $A=d^2=900\,\mathrm{m^2}$, cota de terreno $z_i$ en metros y volumen $V_i$ en m³. La profundidad es $h_i=V_i/A$ y la superficie del agua es $H_i=z_i+h_i$. En las celdas que reciben lluvia, el volumen bruto en un paso es $R_i=(I/3\,600\,000)A\Delta t$, donde $I$ se expresa en mm/h. Se añade $(1-p)R_i$, con $p$ la fracción de pérdidas; no se resta agua almacenada durante la fase seca.
-
-Para cada cara, el caudal potencial es $Q_{ij}=k\max(0,H_i-H_j)$, con la superficie calculada después de añadir la lluvia efectiva. La conductancia $k$ en m²/s es experimental; $Q$ está en m³/s. El motor multiplica por $\Delta t$ y reduce proporcionalmente las salidas del donante si superan el volumen disponible. Cada celda resta sus salidas definitivas y suma las entradas de sus vecinos. NoData y el borde cerrado actúan como paredes. El borde libre usa como cota exterior el lecho local. Una cota explícita $z_{\mathrm{ext}}$ usa $\max(z_i,z_{\mathrm{ext}})$ como nivel exterior y admite solo salida. El paso se limita a $A/(4k)$ para $k>0$.
-
-Después del intercambio superficial, un drenaje de capacidad $Q_d$ retira como máximo $\min(V_{\mathrm{capt}},Q_d\Delta t)$, repartido según el agua disponible en cada celda de captación. Una descarga interna añade ese volumen al receptor; la externa lo retira del dominio. El balance coteja agua inicial más lluvia bruta con pérdidas, salida natural, descarga externa del drenaje y almacenamiento final. El motor comprueba también el balance por fuente cuando se activa la procedencia. Los drenajes son transferencias simplificadas de capacidad limitada; no son diseños constructivos certificados.
-
-Consulte el [modelo y los formatos](SIMULADOR.md) y la [evaluación de drenaje](DRENAJE.md) para los detalles.
-
-## Datos del dominio
-
-El terreno es **ANADEM v1.0**, en una grilla de **1.226 filas × 1.452 columnas**, con **1.780.152 celdas válidas** de 30 m, **1.602,14 km²** y CRS **EPSG:32720** (WGS 84 / UTM 20S). La cota se expresa en metros respecto de EGM2008. El dominio computacional es toda la grilla. El área de interés es una máscara urbana y periurbana para consultar indicadores; no recorta el cálculo. La región de lluvia determina qué celdas reciben agua y puede ser el dominio, la serranía o el área urbana. La región de lluvia urbana y el área de interés no son la misma máscara.
-
-La modalidad **Calles urbanas** requiere preparar la red local una vez. Consulta [preparación, modelo y pruebas](IMPLEMENTACION_ESCORRENTIA_URBANA.md). La máscara vial es independiente de la lluvia seleccionada.
-
-Los rásteres no viajan con Git. La [guía de datos](docs/datos.md) indica cómo obtener el recorte oficial, reconstruir los derivados y comprobar la grilla.
+- C++17, GCC/G++ 12.2.0, OpenMP (`_OPENMP=201511`) y OpenMPI 4.1.4 en la imagen validada. Python 3.12.12 y FastAPI 0.116.1 en la API.
+- React 19.1.1, TypeScript 5.9.2, Vite 7.3.6, Leaflet 1.9.4 y Nginx 1.28.0. Consulte [las dependencias de Python](requirements.txt), [el lockfile](frontend/pnpm-lock.yaml) y [los Dockerfiles](docker/).
+- Se recomienda Linux x86-64 con Docker Engine y Compose v2 con soporte de `--wait`. La VM Ubuntu 22 de validación tiene 4 vCPU y 7,76 GiB de RAM; se verificó Engine 29.1.3 y Compose 2.40.3. Son recursos de referencia, no mínimos certificados. Prevea espacio para la construcción y los resultados, además de la reserva de 2 GiB.
+- ANADEM v1.0 aporta el terreno de Yacuiba (1.226 × 1.452 celdas, UTM 20S). OpenStreetMap aporta los datos de la red vial y el mapa base opcional. El clon no incluye los rásteres ni el extracto vial; obtención, rutas, hashes y licencias en [Datos geográficos](docs/datos.md).
 
 ## Instalación con Docker Compose
 
-### Requisitos
-
-- Linux con Docker Engine y Docker Compose v2. Se ha utilizado Engine **29.1.3** y Compose **2.40.3** en una VM Linux x86-64. Se recomienda Buildx para el constructor actual. Para preparar los datos en el host se necesita Python **3.10+** con `venv` y pip.
-- Acceso a Docker Hub, Debian, PyPI y npm para las imágenes y dependencias, y a OpenTopography para el recorte. El mapa base OpenStreetMap es opcional y usa la conexión del navegador.
-- Como referencia, se ha trabajado con **4 CPU lógicas y 7,8 GiB de RAM**. Cuatro CPU elegibles permiten probar `3 × 1` y `2 × 2`. No son mínimos oficiales. Reserve varios GiB para construir imágenes y espacio adicional para las simulaciones. La configuración inicial reserva **2 GiB libres** y aplica una cuota lógica de resultados de **8 GiB**.
-
-### 1. Clonar el código y configurar el entorno
+### 1. Obtener el código
 
 ```bash
 git clone https://github.com/joj31690-spec/ChacoFlood.git
@@ -95,9 +50,11 @@ cp .env.example .env
 mkdir -p results/simulations
 ```
 
-Si `id -u` o `id -g` no devuelve `1000`, revise `CHACO_UID` y `CHACO_GID` en `.env`. El usuario de Master necesita escribir en `config/` y `results/simulations/`. Use identificadores no privilegiados y disponibles en la imagen base. Para una instancia aislada, use rutas separadas para configuración y resultados.
+En instalaciones existentes conserve su `.env`. Revise `CHACO_UID` y `CHACO_GID` si difieren de 1000: Master escribe en `config/` y `results/simulations/`. Use un único backend por catálogo.
 
 ### 2. Preparar los datos
+
+En el host instale Python 3.10+ con `venv`, pip y curl. Para el modelo territorial:
 
 ```bash
 python3 -m venv .venv
@@ -105,83 +62,62 @@ python3 -m venv .venv
 .venv/bin/python scripts/prepare_terrain.py --download
 ```
 
-En Debian o Ubuntu instale `python3-venv` si falta `ensurepip`. Si ya tiene el recorte nativo y su JSON auxiliar, omita `--download`. El script obtiene solo la ventana necesaria del COG. No descargue el mosaico continental. Véase [Datos](docs/datos.md) para la comprobación del resultado y el arranque a partir de datos ya preparados.
+Si ya tiene el recorte nativo y su JSON auxiliar, omita `--download`. Para calles y alcantarillado siga la [preparación vial y comprobación de compatibilidad del catálogo](docs/datos.md#calles-urbanas-y-alcantarillado).
 
 ### 3. Construir las imágenes
 
+En una instalación nueva, con acceso a los repositorios de dependencias y espacio suficiente:
+
 ```bash
 docker compose config --quiet
-docker compose build
+docker compose build master frontend
 ```
 
-Si su instalación carece de Buildx y Engine todavía admite el constructor clásico, pruebe `DOCKER_BUILDKIT=0 COMPOSE_BAKE=false docker compose build`. Es una alternativa para ese entorno, no un requisito general.
+Los Workers reutilizan la imagen de Master. Si ya dispone de ambas imágenes compatibles, omita la construcción. Véase el [alcance comprobado de la construcción](docs/despliegue.md#imágenes-y-actualización-coordinada-del-motor).
 
 ### 4. Arrancar y verificar
 
 ```bash
-docker compose up -d --wait
+./scripts/cluster.sh
 docker compose ps
 curl -fsS http://127.0.0.1:8080/api/health
+docker stats
 ```
 
-Espere `"status":"ok"` y `"terrain_ready":true`. Abra **http://127.0.0.1:8080**. Para diagnosticar el arranque, use `docker compose logs -f`. Puede cambiar `CHACO_HTTP_PORT` en `.env` si 8080 está ocupado. Para comprobar MPI, abra **Procesamiento → Recursos y modalidades → Comprobar nodos MPI**.
+Abra **http://127.0.0.1:8080**. La API debe devolver `status: ok` y `terrain_ready: true`. El comando oficial de Compose es `docker compose up -d --no-build --wait`. Salga de `docker stats` con Ctrl+C. Tras terminar las corridas activas, `docker compose stop` detiene la plataforma y conserva el catálogo y los volúmenes. [Monitorización y evidencia](docs/despliegue.md#monitorización-desde-el-host).
 
-`docker compose down` detiene la plataforma. Para reconstruir, repita `docker compose build` y `docker compose up -d --wait`, con los mismos montajes. Los datos, la configuración y el catálogo se conservan. No comparta un catálogo entre dos instancias activas.
+### Ejecución nativa
 
-## Ejecución nativa
-
-Además de preparar Python y los datos como en el paso 2, instale Bash, curl, Node.js 24, pnpm 11.24.0, GNU Make, G++ con C++17 y OpenMP, y OpenMPI con cabeceras de desarrollo (`libopenmpi-dev`, `openmpi-bin` en Debian/Ubuntu). `/usr/bin/time` se usa para algunas comprobaciones de recursos. Ejecute desde la raíz:
+Para desarrollo use Bash, curl, Python y los datos anteriores, Node.js 24, pnpm 11.24.0, GNU Make, G++ con C++17 y OpenMP, y OpenMPI con cabeceras (`libopenmpi-dev`, `openmpi-bin` en Debian/Ubuntu).
 
 ```bash
 pnpm --dir frontend install --frozen-lockfile
 ./scripts/dev.sh
 ```
 
-Abra la URL impresa. El script lanza Vite y FastAPI y compila el motor; prefiere los puertos 5173 y 8000 pero busca alternativas si están ocupados. Puede fijar `FRONTEND_PORT` y `BACKEND_PORT`. Salga con Ctrl+C. Si Docker y el entorno nativo apuntan al mismo catálogo, detenga uno antes de arrancar el otro. Consulte [Despliegue](docs/despliegue.md) para las rutas opcionales.
+El script compila el motor y ejecuta Vite y FastAPI en el host, con MPI local por defecto. Abra la URL impresa. Prefiere 5173 y 8000 y busca puertos alternativos si están ocupados. Ctrl+C detiene esta sesión. No use simultáneamente el mismo catálogo en nativo y en Compose.
 
-## Guía rápida de uso
+## Resultados principales
 
-1. En **Diagnóstico territorial**, consulte un punto y cambie entre elevación, pendiente y acumulación.
-2. En **Simulación de inundaciones**, defina una lluvia hipotética y elija **Simulación completa**. Estime el almacenamiento y ejecute.
-3. Avance entre instantes. Consulte profundidad y active corrientes; las flechas indican flujo superficial calculado, no velocidad.
-4. En **Evaluación de drenaje**, seleccione esa corrida como referencia, marque la zona objetivo y use **Automática → Buscar alternativas**. Revise el plan antes de ejecutar el lote.
-5. Compare una intervención con la referencia. Revise el mapa de diferencias y las áreas nuevas o agravadas cerca de la descarga y en el dominio.
-6. En **Procesamiento**, consulte la asignación de bloques, hosts y hilos. Para comparar rendimiento, reproduzca un resultado cambiando solo modalidad, ranks o hilos. Use el mismo perfil en todas las corridas que vaya a comparar.
+Dominio completo, lluvia urbana de 60 mm/h durante 10 min, evento de 30 min, pérdidas del 20 %, inicio seco, borde libre, paso solicitado de 15 s y perfil `performance`. Una ejecución por configuración. Tiempos del núcleo y speedup respecto de la referencia secuencial de cada modelo:
 
-**Simulación completa** conserva los cuadros y análisis cartográficos. **Rendimiento** conserva el final, el balance y la instrumentación, sin las capas de evolución. **Evaluación de alternativas** conserva el final e indicadores temporales con menos archivos. **Personalizado** permite elegir guardados y análisis. Use **Gestionar resultados** para renombrar, filtrar y borrar corridas confirmadas; al eliminar una referencia debe incluir sus intervenciones. Consulte el espacio estimado antes de generar cuadros o lotes.
+| Modalidad | Territorial (s) | Speedup | Vial (s) | Speedup |
+|---|---:|---:|---:|---:|
+| Secuencial 1×1 | 6,980 | 1,000× | 203,520 | 1,000× |
+| OpenMP 1×2 | 4,216 | 1,656× | 108,201 | 1,881× |
+| OpenMPI 3×1 | 6,354 | 1,098× | 108,332 | 1,879× |
+| Híbrida 2×2 | 5,670 | 1,231× | 113,594 | 1,792× |
 
-## Comprobaciones y rendimiento
+## Documentación técnica
 
-La [guía de comprobaciones](docs/verificacion.md) reúne los comandos para casos sintéticos, conservación de masa y por fuente, drenajes, halos, transferencias entre ranks y equivalencia entre modalidades. Los informes nativos incluyen ensayos ANADEM con sus parámetros. Estas pruebas verifican la implementación numérica; no constituyen una calibración ni una validación frente a crecidas observadas.
+- [Arquitectura](docs/arquitectura.md) y [procesamiento paralelo](docs/procesamiento-paralelo.md).
+- [Modelo hidráulico](docs/modelo-hidraulico.md) y [correctitud matemática](docs/correctitud-matematica.md).
+- [Despliegue y monitorización](docs/despliegue.md), [datos geográficos](docs/datos.md) y [comprobaciones](docs/verificacion.md).
+- [Rendimiento y memoria](docs/validacion-rendimiento.md), [informe final de despliegue](DESPLIEGUE_FINAL.md) y [evidencias](validation/deploy_final/).
+- Historial técnico: [auditoría](AUDITORIA_FINAL_PROCESAMIENTO.md), [cierre nativo](CIERRE_TECNICO_PROCESAMIENTO.md), [escorrentía urbana](IMPLEMENTACION_ESCORRENTIA_URBANA.md) y [alcantarillado](IMPLEMENTACION_ALCANTARILLADO_PLUVIAL.md).
 
-El visor separa tiempo del núcleo y tiempo total instrumentado del motor. Si la carga y el entorno son equivalentes, calcula speedup $S=T_1/T_p$, eficiencia $100S/p$ y reducción de tiempo $100(1-T_p/T_1)$, con $p$ igual a ranks por hilos. Registra RSS máximo por proceso, distribución de trabajo y tiempos de comunicación. El RSS máximo por rank no mide la memoria máxima simultánea de toda la corrida. Las mediciones históricas son preliminares; no sustituyen una evaluación académica de escalabilidad. Está documentada la ejecución nativa y se ha comprobado MPI e híbrida en Compose; queda pendiente la validación en tres máquinas virtuales independientes.
-
-## Tecnologías y repositorio
-
-Motor **C++17** con GCC/G++, GNU Make, OpenMP y OpenMPI 4 en Debian Bookworm. API en **Python** y **FastAPI 0.116.1**; visor en **React 19.1.1**, **TypeScript 5.9.2**, **Vite 7.3.6** y **Leaflet 1.9.4**. Las imágenes usan Python **3.12.12**, Node.js **24.13.0**, pnpm **11.24.0** y **Nginx 1.28.0**. Consulte [requirements.txt](requirements.txt), [el bloqueo del frontend](frontend/pnpm-lock.yaml) y los [Dockerfiles](docker/) para el detalle.
-
-```text
-ChacoFlood/
-├── backend/        API, catálogo y lanzamiento del motor
-├── engine/         Motor C++ y Makefile
-├── frontend/       Visor React y dependencias bloqueadas
-├── docker/         Imágenes, Nginx y lanzadores SSH
-├── scripts/        Preparación, arranque y comprobaciones
-├── config/         Contratos del dominio y la simulación
-├── data/           Metadatos; recortes y derivados generados localmente
-├── results/        Catálogo y resultados locales; no se versionan
-├── docs/           Datos, despliegue, comprobaciones y capturas
-└── compose.yaml   Servicios, redes y montajes
-```
+El código se organiza en `engine/`, `backend/`, `frontend/`, `docker/` y `scripts/`. `config/` y `data/metadata/` fijan contratos y procedencia. `docs/` contiene las guías y `validation/` las pruebas y evidencias pequeñas. `results/` es local. El repositorio no declara una licencia para el código; las licencias de los datos se detallan en la [guía de datos](docs/datos.md#fuente-y-condiciones-de-uso).
 
 ## Limitaciones
 
-Las lluvias son hipotéticas y no hay calibración hidráulica completa. El modelo superficial simplificado y la conductancia experimental no representan hidráulica de alcantarillas, velocidades ni infiltración medida. El DEM de 30 m no resuelve calles estrechas, bordillos, predios o redes subterráneas y no se dispone de información catastral detallada. Las fronteras no incorporan entradas externas y no permiten estimar impactos fuera del dominio. Los drenajes no son obras certificadas. La búsqueda automática clasifica las alternativas que ensaya según los criterios configurados; no garantiza un óptimo hidráulico global. La cuota, el espacio disponible y el perfil de guardado limitan el número de corridas e instantes.
-
-## Fuentes, créditos y licencia
-
-- **ANADEM v1.0**: Laipelt et al., UFRGS y Agência Nacional de Águas e Saneamento Básico (ANA), vía [OpenTopography](https://portal.opentopography.org/raster?opentopoID=OTSDEM.082025.4674.1). [Artículo](https://doi.org/10.3390/rs16132321) y [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Los productos de ChacoFlood están recortados, reproyectados y derivados de ANADEM.
-- Mapa base opcional: © [colaboradores de OpenStreetMap](https://www.openstreetmap.org/copyright). Los datos de OSM se rigen por ODbL; las teselas tienen sus propias condiciones de servicio.
-- El repositorio no declara una licencia para el código. Las licencias de las fuentes externas no se aplican al software de ChacoFlood.
-
-La [validación técnica inicial](VALIDACION_TECNICA.md) y el [contexto de mejoras de drenaje](CONTEXTO_MEJORAS_DRENAJE.md) se conservan como informes históricos.
+Las lluvias, pérdidas, conductancias y capacidades de drenaje son hipótesis de estudio. La grilla no resuelve bordillos, rasantes ni redes enterradas; el modelo no está calibrado frente a eventos históricos ni certifica pronósticos, transitabilidad o diseños de obra. La operación con tres VM independientes queda como ampliación futura.

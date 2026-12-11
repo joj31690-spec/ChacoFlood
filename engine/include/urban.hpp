@@ -41,6 +41,21 @@ struct Network {
                 !(e.b-e.a==c || (e.b-e.a==1 && e.a/c==e.b/c)) || !(e.factor>=0 && e.factor<=1))
                 throw std::runtime_error("invalid residual face");
             if (f>>magic) throw std::runtime_error("unexpected urban input data");
+            // The hydraulic topology is a simple graph. Check the complete
+            // contract on rank 0, before distribution or filtering by area.
+            auto unique_pairs=[](const auto& edges,auto key,const char* kind) {
+                std::set<std::pair<int,int>> seen;
+                for(const auto& e:edges) {
+                    const auto pair=key(e);
+                    if(!seen.insert(pair).second)
+                        throw std::runtime_error(std::string("duplicate urban ")+kind+" ("+
+                            std::to_string(pair.first)+", "+std::to_string(pair.second)+")");
+                }
+            };
+            const auto unordered_pair=[](const Link& e) { return std::minmax(e.a,e.b); };
+            unique_pairs(links,unordered_pair,"road link");
+            unique_pairs(faces,unordered_pair,"residual face");
+            unique_pairs(contacts,[](const Contact& e) { return std::make_pair(e.road,e.cell); },"road contact");
         }
 #ifdef CHACO_MPI
         MPI_Bcast(&segments,1,MPI_INT,0,MPI_COMM_WORLD);
@@ -48,6 +63,10 @@ struct Network {
         distribute(rt,roads); distribute(rt,links); distribute(rt,contacts); distribute(rt,faces);
     }
 };
+
+}  // namespace urban
+#include "stormwater.hpp"
+namespace urban {
 
 struct Arc { int to,reverse,edge,face; double k; };
 struct Peer {
@@ -60,6 +79,7 @@ struct Solver {
     int cells, nc, first, n, all, width, nr, ne;
     bool sources, vectors, temporal;
     double a, stable=INFINITY, communication{}, crossing{}, tx{}, rx{}, simultaneous{};
+    double flow_exchange_s{}, indicator_reduce_s{};
     int cross_arcs{};
     chaco::Budget ledger;
     C gross{}, losses{}, initial{}, escaped{};
@@ -71,6 +91,7 @@ struct Solver {
     std::vector<C> mix, source_v;
     std::vector<C> rain_area;
     std::vector<int> road_ids;
+    std::unique_ptr<Stormwater> collector;
     int local(int gid) const {
         if (gid>=first && gid<first+nc) return gid-first;
         return raised_index(gid);
@@ -247,7 +268,9 @@ struct Solver {
             const int i=p.recv_nodes[j]; head[i]=p.recv[j*stride];
             if(sources) for(int s=0;s<4;++s) mix[i][s]=p.recv[j*stride+s+1];
         }
-        communication+=now()-t;
+        const double elapsed=now()-t;
+        communication+=elapsed;
+        if(transfers) flow_exchange_s+=elapsed;
 #else
         (void)transfers;
 #endif
@@ -293,6 +316,25 @@ struct Solver {
         exchange(true);
         double out=0, landroad=0, roadland=0, wetlength=0,error=0, src[4]{};
         int invalid=0;
+        auto observe=[&](int i){
+            const double h=next[i]/area[i], old=v[i]/area[i];
+            auto update=[&](double& pk,double& pt,double& at,double& du){
+                if(h>pk){pk=h;pt=end;}
+                if(old>=.05 && h>=.05) du+=dt;
+                else if((old>=.05)!=(h>=.05)) {
+                    const double f=std::clamp((.05-old)/(h-old),0.,1.);
+                    du+=dt*(old>=.05?f:1-f);
+                    if(std::isnan(at)&&h>=.05) at=end-dt+dt*f;
+                }
+            };
+            if(i>=nc) {
+                const int j=ids[i]-cells;
+                if(temporal) update(peak[j],peak_time[j],arrival[j],duration[j]);
+                return h>=.05?length[i]:0.;
+            }
+            if(!m.peak.empty()) update(m.peak[i],m.peak_time[i],m.arrival[i],m.duration[i]);
+            return 0.;
+        };
 #ifdef _OPENMP
 #pragma omp parallel for schedule(static) reduction(+:out,landroad,roadland,wetlength,src[:4],invalid) reduction(max:error)
 #endif
@@ -315,25 +357,25 @@ struct Solver {
                 for(int s=0;s<4;++s) source_v[i][s]=c[s]+left*mix[i][s];
                 error=std::max(error,std::abs(std::accumulate(source_v[i].begin(),source_v[i].end(),0.)-next[i]));
             }
-            const double h=next[i]/area[i], old=v[i]/area[i];
-            auto update=[&](double& pk,double& pt,double& at,double& du){
-                if(h>pk){pk=h;pt=end;}
-                if(old>=.05 && h>=.05) du+=dt;
-                else if((old>=.05)!=(h>=.05)) {
-                    const double f=std::clamp((.05-old)/(h-old),0.,1.);
-                    du+=dt*(old>=.05?f:1-f);
-                    if(std::isnan(at)&&h>=.05) at=end-dt+dt*f;
-                }
-            };
+            if(!collector) wetlength+=observe(i);
             if(i>=nc) {
                 const int j=ids[i]-cells;
-                if(temporal) update(peak[j],peak_time[j],arrival[j],duration[j]);
-                if(h>=.05) wetlength+=length[i];
                 if(vectors) activity[j]+=activity_sum;
             } else {
                 if(!m.east.empty()) {m.east[i]+=.5*(face[1]-face[3]); m.north[i]+=.5*(face[0]-face[2]);m.activity[i]+=activity_sum;}
                 if(!m.transit.empty()) m.transit[i]+=activity_sum;
-                if(!m.peak.empty()) update(m.peak[i],m.peak_time[i],m.arrival[i],m.duration[i]);
+            }
+        }
+        if(collector) {
+            collector->apply(rt,dt,area,next,source_v);
+            collector->observe(rt,area,length,next);
+#ifdef _OPENMP
+#pragma omp parallel for schedule(static) reduction(+:wetlength,invalid) reduction(max:error)
+#endif
+            for(int i=0;i<n;++i) if(area[i]>0) {
+                wetlength+=observe(i);
+                invalid+=!std::isfinite(next[i]) || next[i]<0;
+                if(sources) error=std::max(error,std::abs(std::accumulate(source_v[i].begin(),source_v[i].end(),0.)-next[i]));
             }
         }
         if(vectors) for(int j=0;j<ne;++j) if(edge_arc[j]>=0) {
@@ -342,7 +384,11 @@ struct Solver {
         }
         if(temporal) {
 #ifdef CHACO_MPI
-            MPI_Reduce(rt.rank==0?MPI_IN_PLACE:&wetlength,&wetlength,1,MPI_DOUBLE,MPI_SUM,0,MPI_COMM_WORLD);
+            if(rt.size>1) {
+                const double t=now();
+                MPI_Reduce(rt.rank==0?MPI_IN_PLACE:&wetlength,&wetlength,1,MPI_DOUBLE,MPI_SUM,0,MPI_COMM_WORLD);
+                indicator_reduce_s+=now()-t;
+            }
 #endif
             simultaneous=std::max(simultaneous,wetlength);
         }
@@ -374,21 +420,27 @@ struct Solver {
         auto f=output(p,true);
         f.write(reinterpret_cast<const char*>(values.data()),values.size()*sizeof(double));
     }
-    void save(const fs::path& dest,int frame,bool final,double span) {
+    void save(const fs::path& dest,int frame,bool final,double span,double& gather,double& write) {
         const auto suffix="-"+std::to_string(frame)+".f64";
-        auto emit=[&](const std::string& file,const std::vector<double>& x,double norm=1.){
+        double tick=now();
+        auto emit=[&](const std::string& file,auto values,double norm=1.){
+            const auto x=values();
+            gather+=now()-tick;
+            tick=now();
             if(!rt.rank) { if(norm==1.) binary(dest/file,x); else {auto y=x;for(auto& d:y)d/=norm;binary(dest/file,y);} }
+            write+=now()-tick;
+            tick=now();
         };
-        emit("road-depth"+suffix,road_values()); emit("road-volume"+suffix,road_values(-1,true));
-        if(sources) for(int s=0;s<4;++s) emit("road-source"+std::to_string(s)+suffix,road_values(s));
+        emit("road-depth"+suffix,[&]{return road_values();}); emit("road-volume"+suffix,[&]{return road_values(-1,true);});
+        if(sources) for(int s=0;s<4;++s) emit("road-source"+std::to_string(s)+suffix,[&]{return road_values(s);});
         if(vectors) {
-            emit("road-activity"+suffix,ordered(activity),span);
-            emit("road-q"+suffix,ordered(link_total),span); emit("road-gross"+suffix,ordered(link_abs),span);
+            emit("road-activity"+suffix,[&]{return ordered(activity);},span);
+            emit("road-q"+suffix,[&]{return ordered(link_total);},span); emit("road-gross"+suffix,[&]{return ordered(link_abs);},span);
             for(auto* x:{&activity,&link_total,&link_abs}) std::fill(x->begin(),x->end(),0.);
         }
         if(temporal && final) {
-            emit("road-peak.f64",ordered(peak,true)); emit("road-peak-time.f64",ordered(peak_time,true));
-            emit("road-arrival.f64",ordered(arrival,true)); emit("road-duration.f64",ordered(duration,true));
+            emit("road-peak.f64",[&]{return ordered(peak,true);}); emit("road-peak-time.f64",[&]{return ordered(peak_time,true);});
+            emit("road-arrival.f64",[&]{return ordered(arrival,true);}); emit("road-duration.f64",[&]{return ordered(duration,true);});
         }
     }
 };

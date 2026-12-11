@@ -40,10 +40,10 @@ from .drainage import (Proposal, Evaluation, Execution, discretize, write_contra
                        change, extent_categories, DIFFERENCE_COLORS, EXTENT_COLORS)
 from .resources import available_resources, local_mpi_flags, MAX_RANKS, MAX_THREADS
 from .deployment import (MODE, REMOTE, check_allocation, infrastructure_snapshot, launch_flags,
-                         mpi_hosts, probe, worker_probe)
+                         mpi_hosts, probe, worker_probe, scientific_sources, scientific_digest, threading_environment)
 from .performance import allocation_problem, compare, identity, positive, scenario_work, SCOPE
 from . import alternatives as screening
-from . import urban
+from . import urban, stormwater
 from .urban import UrbanOptions
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -289,6 +289,8 @@ def finish(directory, grid, ring, threshold, measurements=None):
         urban_run['max_depth_m'] = None if peak is None else float(peak.max())
         urban_run['max_duration_s'] = None if duration is None else float(duration.max())
         payload['urban'] = urban_run
+    if metadata.get('stormwater'):
+        payload.update(stormwater=metadata['stormwater'],stormwater_summary=load_json(result/'stormwater.json'))
     if measurements:
         payload['performance'] = performance_for(directory, payload, measurements)
     save_json(directory/'result.json', payload)
@@ -333,7 +335,9 @@ def performance_for(directory, result, measurement):
     hosts = sorted({r['host'] for r in ranks})
     actual = int(sum(r['threads'] for r in ranks))
     inputs = measurement['inputs']
-    build = {k:row.get(k) for k in ('source','compiler','flags')}
+    build = measurement['build'] | {k:row.get(k) for k in ('source','compiler','flags')}
+    if any(build[k]!=measurement['build'][k] for k in ('source','compiler','flags')):
+        raise RuntimeError('La identidad emitida por el motor no coincide con la construcción verificada.')
     work = scenario_work(scenario,result['grid'],result,inputs,build['source']) if build['source'] else None
     resources = measurement['resources']
     overflow = actual>resources['recommended']
@@ -354,7 +358,10 @@ def performance_for(directory, result, measurement):
                 oversubscribed=overflow, topology_verified=topology_ok, hosts=hosts, build=build,
                 binary_sha256=measurement['binary'], work=work, scenario_hash=identity(work) if work else None,
                  deployment=MODE, nodes=nodes, placement_policy=policy, environment=environment,
-                 environment_hash=identity(environment) if not gaps else None, infrastructure_gaps=gaps)
+                  environment_hash=identity(environment) if not gaps else None, infrastructure_gaps=gaps,
+                  scientific_files=measurement['scientific_files'], experiment=measurement['experiment'] | dict(
+                      observed_row_blocks=[[int(r['start_row']),int(r['rows'])] for r in ranks]),
+                  breakdown_scope=row.get('breakdown_scope'))
 
 
 async def stop_child(process):
@@ -430,7 +437,7 @@ async def execute(directory, state, p, dem, cfg, original=None):
                      p.stage_m if p.boundary == 'stage' else p.boundary, p.threads]
             args += ['--mask', mask, '--region', p.rain_region]
             args += [f'--{option}' for option in ('vectors','transit','temporal','sources') if getattr(p,option)]
-            aoi = contract = None
+            aoi = contract = blocks = None
             if p.urban:
                 if original:
                     manifest = original[1]['urban']
@@ -448,8 +455,10 @@ async def execute(directory, state, p, dem, cfg, original=None):
                 if p.urban.elevation=='bilinear': args += ['--urban-bilinear']
                 if not p.urban.limited_contacts: args += ['--urban-open-contacts']
                 blocks = cfg.get('urban_blocks',{}).get(str(p.ranks))
-                if blocks:
+                if blocks and p.ranks > 1:
                     args.insert(16,','.join(map(str,blocks)))
+                else:
+                    blocks = None
             if p.temporal and not p.urban:
                 aoi = Path(tmp)/'aoi.u8'
                 await asyncio.to_thread(lambda: polygon_mask(ring,grid).astype('u1').tofile(aoi))
@@ -458,6 +467,11 @@ async def execute(directory, state, p, dem, cfg, original=None):
                 contract = Path(tmp)/'drainage.txt'
                 write_contract(contract,state['drainage'])
                 args += ['--drainage',contract]
+            collector = state.get('stormwater')
+            if collector:
+                contract = Path(tmp)/'stormwater.txt'
+                stormwater.write_contract(contract,collector)
+                args += ['--stormwater',contract]
             resources = available_resources()
             env = dict(os.environ, CHACOFLOOD_LOCAL_CPUS=','.join(map(str,resources['affinity'])))
             placement, nodes = [], []
@@ -466,24 +480,39 @@ async def execute(directory, state, p, dem, cfg, original=None):
                 env.pop('CHACOFLOOD_LOCAL_CPUS',None)
             drain = state.get('drainage')
             def identify_inputs():
+                if p.urban and digest_file(net)!=manifest['network']:
+                    raise ValueError('El contrato vial archivado no coincide con su huella.')
                 engines = {mode:program(mode) for mode in ('sequential','openmp','mpi')}
                 infrastructure,gaps = infrastructure_snapshot(resources,engines,nodes)
                 binary = digest_file(program(p.mode))
                 runtime = infrastructure['engines'].get('mpi' if p.mode=='hybrid' else p.mode)
                 if not isinstance(runtime,dict) or runtime.get('binary')!=binary:
-                    gaps.append(f'runtime:{p.mode}')
+                    raise ValueError('No se pudo verificar el binario que se va a ejecutar.')
+                files = scientific_sources()
+                expected = scientific_digest(files)
+                if not runtime.get('build') or runtime['build']['source']!=expected:
+                    raise ValueError('El motor seleccionado no corresponde a las fuentes instaladas. Reconstruye la familia de ejecutables.')
+                if any(not isinstance(item,dict) or not item.get('build') or
+                       any(item['build'][key]!=runtime['build'][key] for key in ('source','compiler','flags'))
+                       for item in (infrastructure['engines'].get(mode) for mode in engines)):
+                    gaps.append('build_family')
+                contract_hash = identity(contract.read_text().split()) if contract else None
                 cpu = next((line.split(':',1)[1].strip() for line in Path('/proc/cpuinfo').read_text().splitlines()
                              if line.startswith('model name')),None)
                 return dict(inputs=dict(terrain=digest_file(raw), rain_mask=digest_file(mask), aoi_mask=digest_file(aoi),
                                         drainage_geometry=identity(dict(vertices=drain['vertices'], cells=drain['capture_cells'])) if drain else None,
                                         drainage_capacity=drain['capacity_m3_s'] if drain else None,
                                         drainage_outlet=dict(center=drain['outlet_center'], type=drain['discharge']) if drain else None,
-                                         drainage_contract=digest_file(contract)), resources=resources, nodes=nodes,
-                              binary=binary, infrastructure=infrastructure, infrastructure_gaps=gaps,
+                                         drainage_contract=contract_hash if drain else None, stormwater=contract_hash if collector else None), resources=resources, nodes=nodes,
+                               binary=binary, infrastructure=infrastructure, infrastructure_gaps=gaps,
+                               build=runtime['build'] | dict(executable=program(p.mode).name, libraries=runtime['libraries']),
+                               scientific_files=files, experiment=dict(partition='explicit-row-blocks-v1' if blocks else 'uniform-rows-v1',
+                                   urban_blocks=blocks, affinity_policy='distributed-unbound-v1' if nodes else 'local-disjoint-ranks-v1',
+                                   profile=p.profile, scope=SCOPE),
                               context=dict(service_host=socket.gethostname(),
                                  kernel=os.uname().release, machine=os.uname().machine, cpu_model=cpu,
                                  deployment=MODE, cpu_budget=resources['recommended'],
-                                 threading_environment={k:v for k,v in env.items() if k.startswith(('OMP_','GOMP_','KMP_'))}))
+                                  threading_environment=threading_environment(env)))
             measurement = await asyncio.to_thread(identify_inputs)
             if stopping:
                 raise RuntimeError('Se detuvo el servicio antes de iniciar el motor.')
@@ -539,6 +568,8 @@ async def execute(directory, state, p, dem, cfg, original=None):
         await asyncio.to_thread(finish, directory, grid, ring, original[1]['threshold_m'] if original else THRESHOLDS[0], measurement)
         if state.get('drainage') and p.temporal:
             await asyncio.to_thread(publish_assessment, directory, state)
+        if state.get('stormwater') and p.temporal:
+            await asyncio.to_thread(stormwater_assessment,directory,state)
         state['status'] = 'complete'
         state['application_s'] = time.perf_counter()-started
     except Exception as error:
@@ -652,6 +683,7 @@ def storage(cfg, estimate=None):
                if not f.is_symlink() and not f.parent.is_symlink()
                 and not f.parent.parent.is_symlink() and f.is_file())
     used += sum(f.stat().st_size for f in (RESULTS/'.urban').glob('*') if f.is_file() and not f.is_symlink())
+    used += sum(f.stat().st_size for f in RESULTS.glob('*/stormwater-*.json') if f.is_file() and not f.is_symlink() and not f.parent.is_symlink())
     disk = shutil.disk_usage(RESULTS)
     remaining = max(0, cfg['max_results_bytes'] - used)
     reserve = cfg.get('disk_reserve_bytes', RESERVE_BYTES)
@@ -775,10 +807,13 @@ async def storage_for():
         files = list(file_stats(RESULTS/item['id']))
         item['bytes'] = allocated(files)
         item['temporary_bytes'] = allocated((p,s) for p,s in files if p.relative_to(RESULTS/item['id']).parts[0].startswith('inputs-') or p.suffix == '.tmp')
-    unknown = [p for p in RESULTS.iterdir() if p.name not in states]
+    shared = RESULTS/'.urban'
+    has_shared = shared.is_dir() and not shared.is_symlink()
+    unknown = [p for p in RESULTS.iterdir() if p.name not in states and not (has_shared and p==shared)]
     return dict(**storage(configuration()), results_bytes=allocated(file_stats(RESULTS)),
                 temporary_bytes=sum(s['temporary_bytes'] for s in rows),
-                count=sum(s['status']=='complete' for s in rows), items=rows,
+                 count=sum(s['status']=='complete' for s in rows), items=rows,
+                 shared_urban_bytes=allocated(file_stats(shared)) if has_shared else None,
                  unknown=[dict(name=p.name, bytes=allocated(file_stats(p))) for p in sorted(unknown)])
 
 
@@ -985,6 +1020,218 @@ def reference_inputs(run_id):
     return snapshot_inputs(directory,result)
 
 
+def stormwater_reference(run_id):
+    directory,result = completed(run_id)
+    if not result.get('urban') or result.get('stormwater') or result.get('drainage'):
+        raise HTTPException(422,'Selecciona una simulación vial sin intervención.')
+    state = state_for(directory)
+    if result['scenario']!=state['scenario'] or Scenario.model_fields.keys()-state['scenario'].keys()-{'profile'}:
+        raise HTTPException(422,'La referencia vial no conserva su configuración completa.')
+    return snapshot_inputs(directory,result)
+
+
+def stormwater_planner(original):
+    directory,result=original
+    try:
+        digest=result['urban']['geometry']
+        geo=urban.geometry(urban.archive(RESULTS,None,digest,'geojson'),digest)
+        return stormwater.Planner(directory/'output',result,geo)
+    except (ValueError,KeyError) as error:
+        raise HTTPException(422,str(error)) from error
+    except OSError as error:
+        raise HTTPException(503,f'Falta un insumo de planificación vial: {error.filename}.') from error
+
+
+def stormwater_budget(cfg):
+    value=cfg.get('max_stormwater_evaluations',cfg.get('max_drainage_evaluations',9))
+    if type(value) is not int or not 1<=value<=36:
+        raise HTTPException(503,'El presupuesto urbano del servidor debe estar entre 1 y 36.')
+    return value
+
+
+class StreetSnap(BaseModel):
+    model_config = stormwater.Settings.model_config
+    point: tuple[float,float]
+    margin_m: float = Field(60,ge=30,le=150)
+    snap_m: float = Field(20,ge=1,le=60)
+
+
+@router.get('/{run_id}/stormwater/catalogue')
+def stormwater_catalogue(run_id: UUID, margin_m: float=Query(60,ge=30,le=150), connector_m: float=Query(60,ge=1,le=60)):
+    planner=stormwater_planner(stormwater_reference(run_id)); s=stormwater.Settings(margin_m=margin_m,connector_m=connector_m)
+    adj,edges=planner.graph(s.margin_m)
+    return dict(version=planner.data['version'],hash=planner.digest,source=planner.data['source'],
+                receivers=planner.receivers(adj,s),hydro=planner.data['hydro'],allowed=sorted(edges),
+                server_budget=stormwater_budget(configuration()))
+
+
+@router.post('/{run_id}/stormwater/snap')
+def snap_street(run_id: UUID, body: StreetSnap):
+    try:
+        return stormwater_planner(stormwater_reference(run_id)).snap(body.point,
+                stormwater.Settings(margin_m=body.margin_m,snap_m=body.snap_m))
+    except ValueError as error:
+        raise HTTPException(422,str(error)) from error
+
+
+def stormwater_plan_path(directory, token):
+    return directory/f'stormwater-plan-{token}.json'
+
+
+@router.get('/{run_id}/stormwater/plan/{token}')
+def saved_stormwater_plan(run_id: UUID, token: UUID):
+    directory,_=stormwater_reference(run_id)
+    path=stormwater_plan_path(directory,token.hex)
+    if not path.is_file() or path.is_symlink(): raise HTTPException(404,'Plan vial no encontrado.')
+    return load_json(path)
+
+
+@router.post('/{run_id}/stormwater/plan')
+async def plan_stormwater(run_id: UUID, settings: stormwater.Settings):
+    global planning
+    if planning or active or (batch and batch['status']=='running'):
+        raise HTTPException(409,'Hay una evaluación o planificación en curso.')
+    cfg=configuration()
+    if settings.budget>stormwater_budget(cfg): raise HTTPException(422,'El presupuesto supera el límite del servidor.')
+    original=stormwater_reference(run_id); require_event(original)
+    started=time.perf_counter(); planning=True
+    try:
+        planner=await asyncio.to_thread(stormwater_planner,original)
+        plan=await asyncio.to_thread(planner.plan,settings)
+    except ValueError as error:
+        raise HTTPException(422,str(error)) from error
+    finally:
+        planning=False
+    directory,result=stormwater_reference(run_id)
+    token=uuid4().hex
+    plan.update(id=token,reference_id=run_id.hex,dataset=planner.digest,network=result['urban']['network'],
+                geometry=result['urban']['geometry'],terrain=result['grid']['terrain_sha256'],
+                settings=settings.model_dump(),planning_s=time.perf_counter()-started)
+    if len(json.dumps(plan).encode())>storage(cfg)['usable']:
+        raise HTTPException(507,'No hay espacio para guardar la planificación.')
+    save_json(stormwater_plan_path(directory,token),plan)
+    return plan
+
+
+def prepare_stormwater_evaluation(run_id, body):
+    original=stormwater_reference(run_id); require_event(original)
+    try:
+        plan=saved_stormwater_plan(run_id,UUID(body.plan))
+    except ValueError as error:
+        raise HTTPException(422,'Identificador de plan inválido.') from error
+    cfg=configuration(); settings=stormwater.Settings.model_validate(plan['settings']); result=original[1]
+    if (plan['dataset']!=stormwater.dataset()[1] or plan['network']!=result['urban']['network'] or
+            plan['geometry']!=result['urban']['geometry'] or plan['terrain']!=result['grid']['terrain_sha256']):
+        raise HTTPException(409,'Cambió el catálogo o la referencia; genera otro plan.')
+    pairs=[(trial.proposal,trial.capacity) for trial in body.trials]
+    counts={k:sum(p==k for p,_ in pairs) for k,_ in pairs}
+    if (len(pairs)>min(settings.budget,stormwater_budget(cfg)) or len(counts)>settings.routes
+            or max(counts.values())>len(settings.factors) or len(set(pairs))!=len(pairs)):
+        raise HTTPException(422,'Ajusta recorridos, capacidades por recorrido o presupuesto.')
+    reference=original[1]['scenario']; execution=body.execution or Execution(**{k:reference[k] for k in ('mode','ranks','threads')})
+    _,estimate=variant_params(original,execution,body.profile,body.sources,cfg)
+    known={p['id']:p for p in plan['proposals']}; contracts=[]
+    for trial in body.trials:
+        if trial.proposal not in known: raise HTTPException(422,'La propuesta no pertenece al plan.')
+        p=known[trial.proposal]
+        try:
+            contract=stormwater.hydraulic_contract(p,trial)
+        except ValueError as error:
+            raise HTTPException(422,str(error)) from error
+        contract.update(reference_id=run_id.hex,protected=plan['protected'],grid_cells=result['grid']['rows']*result['grid']['cols'],
+                        receiver_neighbourhood=stormwater.neighbourhood(result['grid'],p['receiver']))
+        contracts.append(contract)
+    return original,execution,contracts,plan,cfg,estimate
+
+
+@router.post('/{run_id}/stormwater/estimate')
+async def estimate_stormwater(run_id: UUID, body: stormwater.Evaluate):
+    _,_,contracts,_,cfg,estimate=prepare_stormwater_evaluation(run_id,body)
+    return dict(**storage(cfg,estimate*len(contracts)),runs=len(contracts),max_job_seconds=cfg['max_job_seconds'])
+
+
+@router.post('/{run_id}/stormwater/start',status_code=202)
+async def start_stormwater(run_id: UUID, body: stormwater.Evaluate):
+    global batch,batch_task
+    if active or stopping or (batch and batch['status']=='running'):
+        raise HTTPException(409,'Hay una ejecución en curso.')
+    original,execution,contracts,plan,cfg,estimate=prepare_stormwater_evaluation(run_id,body)
+    if estimate*len(contracts)>storage(cfg)['usable']:
+        raise HTTPException(507,'El lote excede el espacio utilizable.')
+    batch=dict(id=uuid4().hex,reference_id=run_id.hex,plan=plan['id'],stormwater=True,status='running',
+               stop_requested=False,evaluations=len(contracts),attempts=[],ranking=[],current=None)
+    save_json(original[0]/f'stormwater-batch-{batch["id"]}.json',batch)
+    batch_task=asyncio.create_task(run_stormwater(original,execution,contracts,body,plan,batch))
+    return batch
+
+
+@router.get('/{run_id}/stormwater/batch/{token}')
+async def stormwater_batch(run_id: UUID, token: UUID):
+    if batch and batch.get('stormwater') and batch['reference_id']==run_id.hex and batch['id']==token.hex:
+        return batch
+    directory,_=stormwater_reference(run_id); path=directory/f'stormwater-batch-{token.hex}.json'
+    if not path.is_file() or path.is_symlink(): raise HTTPException(404,'Lote vial no encontrado.')
+    saved=load_json(path)
+    if saved['status']=='running': saved.update(status='interrupted',current=None)
+    return saved
+
+
+@router.get('/{run_id}/stormwater/latest')
+def latest_stormwater(run_id: UUID):
+    directory,_=stormwater_reference(run_id)
+    candidates=[f for f in directory.glob('stormwater-batch-*.json') if f.is_file() and not f.is_symlink()]
+    if not candidates: return None
+    result=load_json(max(candidates,key=lambda f:f.stat().st_mtime_ns))
+    if result['status']=='running' and (not batch or result['id']!=batch['id']):
+        result.update(status='interrupted',current=None)
+    return result
+
+
+async def run_stormwater(original,execution,contracts,body,plan,current):
+    started=time.perf_counter(); path=original[0]/f'stormwater-batch-{current["id"]}.json'
+    settings=plan['settings']
+    try:
+        for contract in contracts:
+            if stopping or current['stop_requested']: break
+            attempt=dict(proposal=contract['id'],capacity=contract['capacity_m3_s'],length=contract['length_m'],inlets=len(contract['captures']))
+            current['current']=attempt
+            try:
+                job=start_variant(original,execution,body.profile,body.sources,batch_owned=True,reference_id=current['reference_id'],
+                                  stormwater=contract,stormwater_batch=current['id'])
+                attempt.update(id=job['id'],status='running'); save_json(path,current)
+                await task
+                directory=RESULTS/job['id']; state=state_for(directory)
+                attempt.update(status=state['status'],error=state.get('error'),application_s=state.get('application_s'))
+                if state['status']=='complete':
+                    result=load_json(directory/'result.json'); a=result['stormwater_assessment']
+                    gain=a['protected']['relieved_m']-a['protected']['new_m']
+                    harm=a['other_roads']['new_m']+a['other_roads']['aggravated_m']
+                    residual=a['residual']['new_m2']+a['residual']['aggravated_m2']
+                    depth,duration=[(values[0]-values[1]) if values[0] is not None else 0.
+                                    for values in (a['protected']['mean_peak_m'],a['protected']['mean_duration_s'])]
+                    attempt.update(gain_m=gain,harm_m=harm,residual_harm_m2=residual,
+                                   mean_peak_reduction_m=depth,mean_duration_reduction_s=duration,
+                                   profile_conditional=not contract['profile']['buried_compatible'],
+                                   receptor_review=contract['receiver']['status']=='review',
+                                   eligible=gain>0 and gain>=settings['min_reduction_m'] and harm<=settings['max_new_m']
+                                       and residual<=settings['max_new_residual_m2'])
+            except Exception as error:
+                attempt.update(status='failed',error=str(error.detail) if isinstance(error,HTTPException) else str(error))
+            current['attempts'].append(attempt)
+            eligible=[a for a in current['attempts'] if a.get('eligible')]
+            def key(a):
+                effort=(a['length'],a['inlets'],a['capacity']); benefit=(-a['gain_m'],a['harm_m'],a['residual_harm_m2'],
+                    -a['mean_peak_reduction_m'],-a['mean_duration_reduction_s'],a['profile_conditional'],a['receptor_review'])
+                return (effort,benefit) if settings['objective']=='minimal' else ((-a['gain_m']/max(1.,a['length']),benefit,effort)
+                        if settings['objective']=='balanced' else (benefit,effort))
+            current['ranking']=[a['id'] for a in sorted(eligible,key=key)]
+            current['current']=None; save_json(path,current)
+    finally:
+        current.update(status='stopped' if stopping or current['stop_requested'] else 'complete',current=None,
+                       batch_s=time.perf_counter()-started)
+        save_json(path,current)
+
+
 def snapshot_inputs(directory,result):
     grid = result['grid']
     size = grid['rows']*grid['cols']
@@ -1002,13 +1249,15 @@ def reproducible(run_id):
     params = state['scenario']
     if Scenario.model_fields.keys() - params.keys() - {'profile','urban'}:
         raise HTTPException(422, 'La configuración guardada está incompleta. No se puede reproducir sin asumir parámetros.')
-    if result.get('scenario') != params or result.get('drainage') != state.get('drainage'):
+    if result.get('scenario') != params or result.get('drainage') != state.get('drainage') or result.get('stormwater')!=state.get('stormwater'):
         raise HTTPException(409, 'Los metadatos guardados no coinciden.')
     if state.get('drainage'):
         ref = state.get('reference_id')
         if not isinstance(ref,str) or not RUN_ID.fullmatch(ref):
             raise HTTPException(409,'Falta la referencia de drenaje original.')
         reference_inputs(UUID(ref))
+    if state.get('stormwater'):
+        stormwater_reference(UUID(state['reference_id']))
     return (directory,result),state
 
 
@@ -1062,7 +1311,7 @@ def urban_frame(run_id: UUID, frame: int):
 @router.get('/{run_id}/configuration')
 async def replay_configuration(run_id: UUID):
     (_, result),state = reproducible(run_id)
-    return dict(scenario=state['scenario'],grid=result['grid'],drainage=state.get('drainage'),reference_id=state.get('reference_id'),
+    return dict(scenario=state['scenario'],grid=result['grid'],drainage=state.get('drainage'),stormwater=state.get('stormwater'),reference_id=state.get('reference_id'),
                 source=(result.get('performance') or {}).get('build',{}).get('source'))
 
 
@@ -1087,7 +1336,7 @@ async def estimate_replay(run_id: UUID, execution: Execution):
 @router.post('/{run_id}/replay', status_code=202)
 async def replay(run_id: UUID, execution: Execution):
     original,state,p,cfg,estimate = prepare_replay(run_id,execution)
-    extra = {k:state[k] for k in ('drainage','reference_id') if state.get(k)}
+    extra = {k:state[k] for k in ('drainage','stormwater','reference_id') if state.get(k)}
     return start_run(p,None,cfg,estimate,original,replay_of=run_id.hex,**extra)
 
 
@@ -1486,7 +1735,7 @@ async def start_search(run_id: UUID, body: StartSearch):
 
 @router.get('/drainage/search/latest')
 def latest_search():
-    if batch:
+    if batch and not batch.get('stormwater'):
         return batch
     # Recover the latest batch's published attempts after restarting the service.
     # Attempts rejected before admission have no scientific files to reconstruct.
@@ -1658,7 +1907,7 @@ def comparison_inputs(run_id):
     target,result = completed(run_id)
     if not result.get('reference_id'):
         raise HTTPException(422,'La ejecución no está vinculada a una referencia.')
-    base,original = reference_inputs(UUID(result['reference_id']))
+    base,original = (stormwater_reference if result.get('stormwater') else reference_inputs)(UUID(result['reference_id']))
     ignore = {'mode','ranks','threads','vectors','transit','sources','temporal','images','save_s','profile'}
     def physics(directory):
         values = {k:v for k,v in Scenario.model_validate(state_for(directory)['scenario']).model_dump().items() if k not in ignore}
@@ -1671,7 +1920,81 @@ def comparison_inputs(run_id):
              or original['threshold_m'] != result['threshold_m'] or physics(base) != physics(target)
              or (mask_id(original) and mask_id(result) and mask_id(original)!=mask_id(result))):
         raise HTTPException(409,'Los escenarios no son comparables: difieren la grilla, las condiciones o el ámbito.')
+    if result.get('stormwater') and any(original['urban'][k]!=result['urban'][k]
+            for k in ('network','geometry','effective_dt_s','substeps')):
+        raise HTTPException(409,'La red o los subpasos viales de la comparación no coinciden.')
     return base,original,target,result,result['grid']
+
+
+def stormwater_assessment(directory,state):
+    baseline,a=stormwater_reference(UUID(state['reference_id']))
+    b=load_json(directory/'result.json'); p=b['stormwater']; grid=b['grid']; count=b['urban']['controls']
+    base_result=(a.get('performance') or {}).get('work') or {}
+    new_result=(b.get('performance') or {}).get('work') or {}
+    if any(a['urban'][k]!=b['urban'][k] for k in ('network','geometry','effective_dt_s','substeps')) or (
+            base_result.get('rain_mask') and base_result['rain_mask']!=new_result.get('rain_mask')):
+        raise ValueError('La referencia y la alternativa no comparten red, lluvia o paso efectivo.')
+    geo=urban.geometry(urban.archive(RESULTS,None,p['geometry'],'geojson'),p['geometry'])
+    lens=np.zeros(count)
+    for f in geo['features']:
+        props=f['properties']
+        if 'length_m' in props: lens[props['index']]=props['length_m']
+    selected=np.zeros(count,dtype=bool); selected[p['protected']]=True
+    def road(d,name): return urban.numeric(d/'output','road-'+name,count)
+    pa,pb=(road(d,'peak') for d in (baseline,directory)); da,db=(road(d,'duration') for d in (baseline,directory))
+    ha,hb=(road(d,f'depth-{len(r["frames"])-1}') for d,r in ((baseline,a),(directory,b)))
+    va,vb=(road(d,f'volume-{len(r["frames"])-1}') for d,r in ((baseline,a),(directory,b)))
+    wet_a=pa>=.05; wet_b=pb>=.05; worse=wet_a&wet_b&((pb-pa>=.01)|(db-da>=10))
+    better=(wet_a|wet_b)&((pa-pb>=.01)|(da-db>=10))
+    def roads(mask):
+        segment=mask&(lens>0); junction=mask&~(lens>0); total=lens[segment].sum()
+        return dict(network_m=float(total),event_m=[float(lens[segment&wet].sum()) for wet in (wet_a,wet_b)],
+                    event_pct=[float(100*lens[segment&wet].sum()/total) if total else None for wet in (wet_a,wet_b)],
+                    final_m=[float(lens[segment&(h>=.05)].sum()) for h in (ha,hb)],
+                    mean_peak_m=[float(x[segment].mean()) if np.any(segment) else None for x in (pa,pb)],
+                    mean_duration_s=[float(x[segment].mean()) if np.any(segment) else None for x in (da,db)],
+                    segments=[int((segment&x).sum()) for x in (wet_a,wet_b)],junctions=[int((junction&x).sum()) for x in (wet_a,wet_b)],
+                    new_m=float(lens[segment&~wet_a&wet_b].sum()), relieved_m=float(lens[segment&wet_a&~wet_b].sum()),
+                    aggravated_m=float(lens[segment&worse].sum()),improved_m=float(lens[segment&better].sum()),
+                    final_volume_m3=[float(x[mask].sum()) for x in (va,vb)])
+    area=np.memmap(directory/'output/residual-area.f64',dtype='<f8',mode='r')
+    qa,qb=(field(d,grid,'peak').reshape(-1) for d in (baseline,directory)); ta,tb=(field(d,grid,'duration').reshape(-1) for d in (baseline,directory))
+    fa,fb=(raster_depth(d,len(r['frames'])-1,len(r['frames']),grid).reshape(-1) for d,r in ((baseline,a),(directory,b)))
+    x=qa>=.05; y=qb>=.05
+    def residual(mask):
+        return dict(event_m2=[float(area[mask&z].sum()) for z in (x,y)],new_m2=float(area[mask&~x&y].sum()),
+                    aggravated_m2=float(area[mask&x&y&((qb-qa>=.01)|(tb-ta>=10))].sum()),
+                    max_depth_m=[float(np.nanmax(z[mask])) if mask.any() else None for z in (qa,qb)],
+                    final_volume_m3=[float(np.nansum(z[mask]*area[mask])) for z in (fa,fb)])
+    near=np.zeros(len(area),dtype=bool); near[p['receiver_neighbourhood']]=True; near &= area>0
+    protected=roads(selected); receive=residual(near)
+    protected.update(reference_simultaneous_sampled_m=max(float(lens[selected&(road(baseline,f'depth-{i}')>=.05)].sum())
+                     for i in range(len(a['frames']))), intervention_simultaneous_exact_m=b['stormwater_summary']['protected_simultaneous_m'])
+    receive.update(reference_simultaneous_sampled_m2=max(float(area[near&(raster_depth(baseline,i,len(a['frames']),grid).reshape(-1)>=.05)].sum())
+                   for i in range(len(a['frames']))), intervention_simultaneous_exact_m2=b['stormwater_summary']['receiver_simultaneous_m2'])
+    b['stormwater_assessment']=dict(protected=protected,other_roads=roads(~selected),residual=residual(area>0),receiver=receive,
+        surface_return_to_roads_m3=[r['urban']['frames'][-1]['to_road_m3'] for r in (a,b)],
+        domain_final_m3=[r['frames'][-1]['stored_m3'] for r in (a,b)],mass_residual_m3=b['frames'][-1]['residual_m3'],
+        source_residual_m3=[r['residual_m3'] for r in b['frames'][-1].get('source_budget',[])])
+    save_json(directory/'result.json',b)
+
+
+@router.get('/{run_id}/stormwater/differences/{kind}')
+def stormwater_differences(run_id: UUID,kind: Literal['depth','peak','duration']):
+    a,ref,b,res,_=comparison_inputs(run_id)
+    if not res.get('stormwater'): raise HTTPException(422,'Selecciona una evaluación vial.')
+    n=res['urban']['controls']
+    def road(d,r): return urban.numeric(d/'output',f'road-depth-{len(r["frames"])-1}' if kind=='depth' else 'road-'+kind,n)
+    return urban.json_array(road(b,res)-road(a,ref))
+
+
+@router.post('/{run_id}/stormwater/detail',status_code=202)
+async def stormwater_detail(run_id: UUID, execution: Execution):
+    _,result=completed(run_id)
+    if not result.get('stormwater'): raise HTTPException(422,'Selecciona una evaluación vial.')
+    reference=result['reference_id']
+    return start_variant(stormwater_reference(UUID(reference)),execution,'complete',True,reference_id=reference,
+                         stormwater=result['stormwater'],detailed_of=run_id.hex)
 
 
 @lru_cache(maxsize=12)

@@ -1,0 +1,66 @@
+{
+  "territorial": {
+    "sequential": {
+      "fields": {
+        "final.f64": 0.0
+      },
+      "mass_residual_abs_m3": 3.8300640881061554e-08
+    },
+    "mpi": {
+      "fields": {
+        "final.f64": 0.0
+      },
+      "mass_residual_abs_m3": 3.8300640881061554e-08
+    },
+    "openmp": {
+      "fields": {
+        "final.f64": 0.0
+      },
+      "mass_residual_abs_m3": 3.8300640881061554e-08
+    },
+    "hybrid": {
+      "fields": {
+        "final.f64": 0.0
+      },
+      "mass_residual_abs_m3": 1.658918336033821e-08
+    }
+  },
+  "urban": {
+    "sequential": {
+      "fields": {
+        "final.f64": 0.0,
+        "residual-area.f64": 0.0,
+        "road-depth-0.f64": 0.0,
+        "road-volume-0.f64": 0.0
+      },
+      "mass_residual_abs_m3": 6.708432920277119e-08
+    },
+    "mpi": {
+      "fields": {
+        "final.f64": 0.0,
+        "residual-area.f64": 0.0,
+        "road-depth-0.f64": 0.0,
+        "road-volume-0.f64": 0.0
+      },
+      "mass_residual_abs_m3": 6.708432920277119e-08
+    },
+    "openmp": {
+      "fields": {
+        "final.f64": 0.0,
+        "residual-area.f64": 0.0,
+        "road-depth-0.f64": 0.0,
+        "road-volume-0.f64": 0.0
+      },
+      "mass_residual_abs_m3": 3.498280420899391e-08
+    },
+    "hybrid": {
+      "fields": {
+        "final.f64": 0.0,
+        "residual-area.f64": 0.0,
+        "road-depth-0.f64": 0.0,
+        "road-volume-0.f64": 0.0
+      },
+      "mass_residual_abs_m3": 3.38477548211813e-08
+    }
+  }
+}

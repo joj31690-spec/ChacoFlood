@@ -4,7 +4,7 @@ import type { Run, Simulation } from './simulation';
 
 type Entry = Run & { bytes:number; temporary_bytes:number };
 export type Space = { disk_total:number; disk_free:number; quota_used:number; quota_limit:number; quota_min:number; quota_max:number; reserved:number; usable:number; estimate:number|null };
-type Inventory = Space & { results_bytes:number; temporary_bytes:number; count:number; items:Entry[]; unknown:{name:string;bytes:number}[] };
+type Inventory = Space & { results_bytes:number; temporary_bytes:number; count:number; items:Entry[]; unknown:{name:string;bytes:number}[]; shared_urban_bytes?:number|null };
 type Plan = { selected:Run[]; dependents:Run[]; blocked:string[]; estimated_bytes:number };
 export const bytes = (v:number) => v >= 1024**3 ? `${number(v/1024**3)} GiB` : v >= 1024**2 ? `${number(v/1024**2)} MiB` : `${number(v/1024)} KiB`;
 export const json = (body:unknown, method='POST') => ({method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -77,6 +77,7 @@ export function ResultManager({sim}: {sim:Simulation}) {
           <button disabled={working || !!plan || data.items.some(r=>r.status==='running' || r.status==='processing')}>Guardar cuota</button>
         </form>
       </details>
+      {data.shared_urban_bytes!=null && <p>Datos compartidos de la red vial: {bytes(data.shared_urban_bytes)}. Incluidos en el almacenamiento; no se eliminan desde aquí.</p>}
       {data.unknown.length>0 && <details><summary>Archivos sin resultado verificable ({data.unknown.length})</summary><p>Se conservan para revisión manual.</p><ul>{data.unknown.map(x=><li key={x.name}>{x.name}: {bytes(x.bytes)}</li>)}</ul></details>}
       {plan ? <div className="delete-panel">
         <h3>Confirmar eliminación definitiva</h3>

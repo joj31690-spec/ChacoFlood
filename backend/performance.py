@@ -19,6 +19,13 @@ def scenario_work(scenario, grid, result, inputs, source):
     network = result.get('urban')
     if network:
         physical.update(urban_input={k:network[k] for k in ('network','geometry','mask','terrain','effective_dt_s','stable_dt_s','substeps')})
+    physical.update(model='urban' if network else 'territorial',
+                    temporal_contract='urban-cfl08-event-v1' if network else 'territorial-fixed-event-v1',
+                    network_contract='CHACO-URBAN-1' if network else None,
+                    intervention='drainage' if inputs['drainage_contract'] else 'none',
+                    intervention_contract='CHACO-DRAIN-1' if inputs['drainage_contract'] else None)
+    if inputs.get('stormwater'):
+        physical.update(intervention='stormwater',intervention_contract='CHACO-STORMWATER-1',stormwater_identity=inputs['stormwater'])
     return dict(**physical, engine_source=source,
                 grid={k:grid[k] for k in ('rows','cols','cell_m','affine','crs')},
                 terrain=inputs['terrain'], rain_mask=inputs['rain_mask'], aoi_mask=inputs['aoi_mask'],
@@ -126,6 +133,7 @@ def compare(base,target,metric,*,base_problem=None,target_problem=None):
     value = target.get(metric) if positive(target.get(metric)) else None
     stats = None
     status,reason = 'insufficient',None
+    partition_changed = bool(base) and (base.get('experiment') or {}).get('partition') != (target.get('experiment') or {}).get('partition')
     if base is None:
         reason = 'no_reference'
     elif work_diff:
@@ -147,8 +155,10 @@ def compare(base,target,metric,*,base_problem=None,target_problem=None):
         if stats is None:
             reason = 'invalid_time_or_resources'
         else:
-            status = 'controlled' if verified else 'indicative'
+            status = 'controlled' if verified and not partition_changed else 'indicative'
     gaps = sorted(set((base or {}).get('infrastructure_gaps',[]) + target.get('infrastructure_gaps',[])))
+    if partition_changed:
+        gaps.append('different_partition_policy')
     if status=='indicative' and any((p.get('environment') or {}).get('schema')!=INFRASTRUCTURE_SCHEMA
                                    for p in (base,target)):
         gaps = ['legacy_infrastructure',*gaps]

@@ -25,16 +25,23 @@ const deploymentNames:Record<Deployment,string> = {native:'Entorno nativo local'
 type Resources = { logical_cpus:number; affinity:number[]; cpu_quota:number|null; recommended:number; mpi_slots:number|null; rank_limit:number; threads_limit:number; app_max_ranks:number; app_max_threads:number; memory_available:number|null; deployment?:Deployment; mpi_error?:string|null };
 type NodeStatus = {host:string;slots:number;status:'ready'|'unavailable';error?:string;resources?:{node_cpus:number}};
 type Config = { domains: (Option<string>&{rows:number|null})[]; modes: Option<Mode>[]; defaults: Scenario; visible_cpus: number; threshold_m: number; resources:Resources;urban_available?:boolean };
-export type Run = { id: string; status: 'running' | 'processing' | 'complete' | 'failed'; scenario: Scenario; name?:string; created_at?:string; application_s?:number; error?: string; reference_id?:string; replay_of?:string; drainage?:import('./drainage').Geometry };
+export type Run = { id: string; status: 'running' | 'processing' | 'complete' | 'failed'; scenario: Scenario; name?:string; created_at?:string; application_s?:number; error?: string; reference_id?:string; replay_of?:string; drainage?:import('./drainage').Geometry; stormwater?:import('./stormwater').Collector };
 type Metrics = { max_m: number; flood_m2: number; stored_m3: number; rain_m3: number; source_m3?: number[] };
 export type Frame = Metrics & { time_s: number; initial_m3: number; infiltration_m3: number; external_m3: number;
   boundary_m3: number; residual_m3: number; mpi_crossing_m3: number; aoi: Metrics | null };
 export type Rank = { rank: number; role: string; host: string; start_row: number; rows: number; cols: number; cells: number;
-  threads: number; steps: number; compute_s: number; load_s: number; prepare_s: number; halo_s: number; gather_s: number; write_s: number; crossing_m3: number; drain_comm_s?:number; rss_kib?:number|null; affinity?:number[];road_controls?:number;directed_arcs?:number;cross_rank_arcs?:number };
+  threads: number; steps: number; compute_s: number; load_s: number; prepare_s: number; halo_s: number; gather_s: number; write_s: number; crossing_m3: number; drain_comm_s?:number; rss_kib?:number|null; affinity?:number[];road_controls?:number;directed_arcs?:number;cross_rank_arcs?:number;
+  flow_exchange_s?:number; indicator_comm_s?:number; intervention_compute_s?:number; infrastructure_crossing_m3?:number };
+
+export const rankMetric = (value: number|null|undefined, applies=true, digits=4) =>
+  !applies ? 'No aplica' : value===undefined ? 'No disponible' : value===null || !Number.isFinite(value) ? 'No medido' :
+  value!==0 && Math.abs(value)<10**-digits ? value.toExponential(2) : number(value,digits);
 export type Result = { frames: Frame[]; ranks: Rank[]; bounds: [number,number,number,number];
   deployment?:Deployment;
   urban?:UrbanResult;
   assessment?: import('./drainage').Assessment;
+  stormwater_assessment?: import('./stormwater').StormAssessment;
+  stormwater_summary?: {captured_m3:number;deposited_m3:number;captured_by_source_m3:number[]|null;unused_capacity_m3:number;inlets:{gid:number;captured_m3:number}[]};
   detailed_check?: Record<string,boolean>;
   domain_ring: [number,number][]; threshold_m: number; palette: string[]; breaks_m: number[];
   analysis?: { vectors:boolean; sources:boolean; temporal:boolean; transit:boolean; images?:boolean };
@@ -52,7 +59,7 @@ export const root = '/api/simulations';
 export const number = (v: number, digits = 2) => new Intl.NumberFormat('es-BO', { maximumFractionDigits: digits }).format(v);
 export const timestamp = (s: number) => `${number(s/60, 2)} min`;
 export const modeName = (m: Mode) => ({ sequential:'Secuencial', openmp:'OpenMP', mpi:'OpenMPI', hybrid:'Híbrida' }[m]);
-export const runTitle = (r:Run) => r.name ? `${r.scenario.urban?'Calles urbanas · ':''}${r.name}` : `${r.drainage ? 'Drenaje · ' : r.scenario.urban?'Calles urbanas · ':''}${modeName(r.scenario.mode)} · ${regionNames[r.scenario.rain_region ?? 'all']} · ${number(r.scenario.rain_mm_h)} mm/h · ${r.id.slice(0,6)}`;
+export const runTitle = (r:Run) => r.name ? `${r.scenario.urban?'Calles urbanas · ':''}${r.name}` : `${r.stormwater?'Alcantarillado pluvial · ':r.drainage ? 'Drenaje · ' : r.scenario.urban?'Calles urbanas · ':''}${modeName(r.scenario.mode)} · ${regionNames[r.scenario.rain_region ?? 'all']} · ${number(r.scenario.rain_mm_h)} mm/h · ${r.id.slice(0,6)}`;
 const busy = (run?: Run) => run?.status === 'running' || run?.status === 'processing';
 export function resourceLimits(config:Config|undefined,s:Scenario|undefined,rows?:number) {
   if (!config || !s) return;
@@ -426,18 +433,24 @@ export function Processing({sim}: {sim:Simulation}) {
         <p className="muted">{modeName(viewed.scenario.mode)} · {result.ranks.length} {result.ranks.length === 1 ? 'proceso' : 'procesos'} · {number(result.grid.rows)} × {number(result.grid.cols)} celdas · {timestamp(frame.time_s)} simulados</p>
         <p className="muted">{result.deployment ? deploymentNames[result.deployment] : 'Entorno no registrado'}.</p>
         <div className="table-scroll"><table><thead><tr>{rankHelp.map(([title,help])=><th key={title} title={help}>{title}</th>)}</tr></thead>
-          <tbody>{result.ranks.map(r => <tr key={r.rank}><th scope="row">{r.role}<small>Rank {r.rank}</small></th><td>{r.host}</td><td>{r.start_row}</td>
-            <td>{r.rows} × {r.cols}</td><td>{number(r.cells,0)}</td><td>{r.threads}</td><td>{r.steps}</td>
-            <td>{number(r.compute_s,4)}</td><td>{number(r.halo_s,4)}</td><td>{number(r.crossing_m3,2)}</td></tr>)}</tbody></table></div>
+          <tbody>{result.ranks.map(r => {
+            const distributed = viewed.scenario.mode==='mpi' || viewed.scenario.mode==='hybrid';
+            const v2 = r.indicator_comm_s!=null && r.drain_comm_s!=null;
+            return <tr key={r.rank}><th scope="row">{r.role}<small>Rank {r.rank}</small></th><td>{r.host}</td><td>{r.start_row}</td>
+            <td>{r.rows} × {r.cols}</td><td>{number(r.cells,0)}</td><td>{rankMetric(r.road_controls,!!viewed.scenario.urban,0)}</td><td>{r.threads}</td><td>{r.steps}</td>
+            <td>{rankMetric(r.compute_s)}</td><td>{rankMetric(v2 && r.halo_s!=null ? r.halo_s+r.indicator_comm_s!+r.drain_comm_s! : r.halo_s,distributed)}</td>
+            <td>{rankMetric(r.crossing_m3,distributed)}</td><td>{rankMetric(r.infrastructure_crossing_m3,distributed && !!(result.drainage_summary || result.stormwater_summary))}</td></tr>;
+          })}</tbody></table></div>
         <details className="balance"><summary>Qué significa cada columna</summary><dl className="sample">{rankHelp.map(([title,help])=><div key={title}><dt>{title}</dt><dd>{help}</dd></div>)}</dl></details>
         <details className="balance"><summary>Tiempos por fase</summary>
-          <p>Carga: lectura y reparto de entradas. Preparación: inicialización del estado y del análisis. Consolidación: reducción y reunión de datos. Escritura y estadísticas: exportación y cálculos de las salidas. Son tiempos locales: no se suman para obtener el tiempo global.</p>
+          <p>Carga mide la lectura del terreno. Preparación incluye el reparto y la inicialización. Los tiempos son locales y no se suman entre ranks. La comunicación incluye espera. No se miden bytes MPI.</p>
           <div className="table-scroll"><table><thead><tr><th>Rank</th><th>Carga (s)</th><th>Preparación (s)</th><th>Consolidación (s)</th><th>Escritura y estadísticas (s)</th></tr></thead><tbody>
-            {result.ranks.map(r => <tr key={r.rank}><th scope="row">{r.rank}</th>{[r.load_s,r.prepare_s,r.gather_s,r.write_s].map((t,i) => <td key={i}>{number(t,4)}</td>)}</tr>)}</tbody></table></div>
-        </details>
+            {result.ranks.map(r => <tr key={r.rank}><th scope="row">{r.rank}</th>{[r.load_s,r.prepare_s,r.gather_s,r.write_s].map((t,i) => <td key={i}>{rankMetric(t)}</td>)}</tr>)}</tbody></table></div>
+          <ul>{result.ranks.map(r => <li key={r.rank}>Rank {r.rank}: flujo confirmado {rankMetric(r.flow_exchange_s,result.ranks.length>1 && !!viewed.scenario.urban)} s (parte de comunicación superficial); colectivas de indicadores {rankMetric(r.indicator_comm_s,result.ranks.length>1 && !!viewed.scenario.urban)} s; captación y descarga local {rankMetric(r.intervention_compute_s,!!(result.drainage_summary || result.stormwater_summary))} s.</li>)}</ul>
+          </details>
         <p className="muted">Simulación terminada. Profundidad máxima: {number(frame.max_m,3)} m.</p>
         {result.drainage_summary && <details className="balance"><summary>Transferencia mediante drenaje</summary><p>{number(result.drainage_summary.captured_m3,2)} m³ captados · referencia {viewed.reference_id?.slice(0,6)}.</p>
-          <dl className="sample">{result.ranks.map(r => <div key={r.rank}><dt>Rank {r.rank}: reducciones MPI para la captación y descarga</dt><dd>{r.drain_comm_s == null ? 'No medido' : `${number(r.drain_comm_s,6)} s`}</dd></div>)}</dl></details>}
+          <dl className="sample">{result.ranks.map(r => <div key={r.rank}><dt>Rank {r.rank}: reducciones MPI para la captación y descarga (s)</dt><dd>{rankMetric(r.drain_comm_s,result.ranks.length>1,6)}</dd></div>)}</dl></details>}
         <Balance frame={frame} />
       </> : <p className="muted">Los bloques, tiempos y resultados aparecen cuando termina una ejecución.</p>}
     </section>
@@ -447,8 +460,9 @@ export function Processing({sim}: {sim:Simulation}) {
 const rankHelp = [
   ['Proceso','Participante de la ejecución, identificado por su rank.'],['Host','Equipo que ejecutó el proceso.'],
   ['Fila inicial','Primera fila del dominio asignada al proceso, desde cero.'],['Bloque','Filas por columnas del subdominio.'],
-  ['Celdas','Celdas asignadas al proceso.'],['Hilos','Hilos de cálculo observados al inicializar OpenMP.'],
-  ['Pasos','Iteraciones temporales ejecutadas.'],['Cálculo (s)','Tiempo local de pasos y recuentos de inundación, descontados halos y comunicación de drenaje.'],
-  ['Halos (s)','Intercambios de fronteras superficiales MPI durante los pasos, incluidas esperas.'],
-  ['Agua transferida (m³)','Volumen superficial enviado a otros bloques. Excluye drenaje. No mide bytes de MPI.'],
+  ['Celdas','Celdas territoriales asignadas al proceso.'],['Controles viales','Controles propios, sin contar fantasmas.'],['Hilos','Hilos observados al inicializar OpenMP.'],
+  ['Pasos/subpasos','Iteraciones temporales ejecutadas.'],['Cálculo (s)','Tiempo local restante del paso, con indicadores locales. En resultados antiguos puede incluir colectivas de indicadores.'],
+  ['Comunicación (s)','Intercambios y colectivas por paso, con espera. En resultados antiguos sólo se muestran halos.'],
+  ['Superficial entre ranks (m³)','Volumen bruto enviado a otro rank, contado en el donante. Un retorno puede volver a contar.'],
+  ['Infraestructura entre ranks (m³)','Descarga interna de donantes cuyo receptor pertenece a otro rank. No equivale a la captación total.'],
 ];

@@ -1,0 +1,23 @@
+Procesos del resultado seleccionado
+
+OpenMPI · 3 procesos · 3 × 2 celdas · 0 min simulados
+
+Entorno nativo local.
+
+Proceso	Host	Fila inicial	Bloque	Celdas	Controles viales	Hilos	Pasos/subpasos	Cálculo (s)	Comunicación (s)	Superficial entre ranks (m³)	Infraestructura entre ranks (m³)
+Master
+Rank 0
+	ubuntu22	0	1 × 2	2	No aplica	1	1	1.25e-5	4.12e-5	0	0,125
+Worker 1
+Rank 1
+	ubuntu22	1	1 × 2	2	No aplica	1	1	1.22e-5	4.44e-5	0	0,125
+Worker 2
+Rank 2
+	ubuntu22	2	1 × 2	2	No aplica	1	1	1.71e-5	3.68e-5	0	0
+Qué significa cada columna
+Tiempos por fase
+
+Simulación terminada. Profundidad máxima: 0,01 m.
+
+Transferencia mediante drenaje
+Balance de masa del dominio

@@ -1,0 +1,25 @@
+2026-12-11T11:59:13Z (reloj de la VM); Engine 29.1.3, Compose 2.40.3.
+free -h: 7.8 GiB RAM total, 3.0 GiB usada, 4.4 GiB disponible en la consulta.
+
+$ docker stats --no-stream $(docker compose ps -q frontend master worker1 worker2)
+CONTAINER ID   NAME                    CPU %     MEM USAGE / LIMIT     MEM %     NET I/O           BLOCK I/O         PIDS
+c5bbbf84bd3c   chacoflood-frontend-1   0.00%     11.51MiB / 7.756GiB   0.14%     4.95MB / 4.98MB   7.77MB / 8.19kB   5
+87521c5ddc45   chacoflood-master-1     152.36%   231.5MiB / 7.756GiB   2.91%     381kB / 4.9MB     125MB / 4.1kB     10
+4bedde8de85b   chacoflood-worker1-1    25.18%    18.21MiB / 7.756GiB   0.23%     16.7kB / 5.68kB   7.89MB / 8.19kB   5
+b8d5ed9b00a1   chacoflood-worker2-1    0.00%     9.004MiB / 7.756GiB   0.11%     16.8kB / 5.54kB   7.4MB / 8.19kB    2
+
+$ docker stats $(docker compose ps -q frontend master worker1 worker2)
+Extracto de una actualización (sin secuencias de terminal) durante stats_probe.py:
+CONTAINER ID   NAME                    CPU %     MEM USAGE / LIMIT     MEM %     NET I/O           BLOCK I/O         PIDS
+c5bbbf84bd3c   chacoflood-frontend-1   0.00%     11.51MiB / 7.756GiB   0.14%     4.95MB / 4.98MB   7.77MB / 8.19kB   5
+87521c5ddc45   chacoflood-master-1     81.92%    227.4MiB / 7.756GiB   2.86%     518kB / 5.03MB    129MB / 4.1kB     15
+4bedde8de85b   chacoflood-worker1-1    79.81%    26.32MiB / 7.756GiB   0.33%     246kB / 237kB     10MB / 8.19kB     8
+b8d5ed9b00a1   chacoflood-worker2-1    66.25%    33.45MiB / 7.756GiB   0.42%     139kB / 128kB     7.88MB / 8.19kB   10
+
+$ docker compose exec -T master python -B - < validation/deploy_final/stats_probe.py
+master steps=100000 threads=1
+worker1 steps=100000 threads=1
+worker2 steps=100000 threads=1
+
+La muestra puntual precede al caso y no constituye una línea base en reposo.
+Las muestras son de contenedor, no RSS por rank ni tráfico MPI aislado.

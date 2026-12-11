@@ -15,6 +15,7 @@ from .resources import read
 
 
 ROOT = Path(__file__).resolve().parents[1]
+SCIENTIFIC_FILES = ('src/simulate.cpp','include/runoff.hpp','include/urban.hpp','include/stormwater.hpp')
 SSH = ROOT/'docker/mpi-ssh.sh'
 MODE = os.getenv('CHACOFLOOD_DEPLOYMENT', 'native')
 REMOTE = MODE in ('compose', 'multi-vm')
@@ -78,7 +79,19 @@ def runtime_fingerprint(engine):
                 libraries[parts[0] if '=>' in parts else Path(path).name] = hashlib.sha256(Path(path).read_bytes()).hexdigest()
     if not libraries:
         raise ValueError('No se pudieron identificar las bibliotecas del motor.')
-    return dict(binary=hashlib.sha256(Path(engine).read_bytes()).hexdigest(), libraries=libraries)
+    info = subprocess.run([engine,'--build-info'],capture_output=True,text=True,timeout=3)
+    fields = info.stdout.splitlines()
+    build = (dict(zip(('source','compiler','flags','variant_flags','openmp','mpi'),fields))
+             if info.returncode==0 and len(fields)==6 and re.fullmatch('[0-9a-f]{64}',fields[0]) else None)
+    return dict(binary=hashlib.sha256(Path(engine).read_bytes()).hexdigest(), libraries=libraries, build=build)
+
+
+def scientific_sources():
+    return {name:hashlib.sha256((ROOT/'engine'/name).read_bytes()).hexdigest() for name in SCIENTIFIC_FILES}
+
+
+def scientific_digest(files):
+    return hashlib.sha256(''.join(f'{files[name]}  {name}\n' for name in SCIENTIFIC_FILES).encode()).hexdigest()
 
 
 def threading_environment(env):
@@ -180,18 +193,27 @@ def infrastructure_snapshot(resources, engines, allocation_nodes):
 
 def check_allocation(ranks, threads):
     hosts = allocation(ranks)
-    local = probe()
+    local = probe(infrastructure=True)
     if not re.search(r'Open MPI\) 4\.',local['mpi_version']):
         raise ValueError('El lanzamiento distribuido de ChacoFlood requiere OpenMPI 4.')
     nodes = []
     seen = set()
+    boot_ids = set()
     for i,(host,count) in enumerate(hosts):
-        node = worker_probe(host) if i else local
+        node = worker_probe(host,infrastructure=True) if i else local
         if not node['host'] or node['host'] in seen or (MODE=='compose' and node['host']!=host):
             raise ValueError(f'El host MPI {host} no identifica un nodo distinto.')
         seen.add(node['host'])
         if any(node[k]!=local[k] for k in ('binary','engine','mpi_version')):
             raise ValueError(f'El motor, su ruta o OpenMPI en {host} no coincide con Master.')
+        runtime = (node.get('infrastructure') or {}).get('runtime')
+        if not runtime or not runtime.get('build') or runtime!=local['infrastructure']['runtime']:
+            raise ValueError(f'La identidad de construcción o las bibliotecas MPI en {host} no coinciden con Master.')
+        if MODE=='multi-vm':
+            boot = node['infrastructure'].get('boot_fingerprint')
+            if not boot or boot in boot_ids:
+                raise ValueError(f'No se verificó un arranque independiente en {host}.')
+            boot_ids.add(boot)
         if count*threads > node['node_cpus'] or threads > node['threads_limit']:
             raise ValueError(f'Recursos insuficientes en {host}: {count} × {threads} supera su presupuesto efectivo.')
         nodes.append(node | dict(address=host,ranks=count))

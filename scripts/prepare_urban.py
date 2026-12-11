@@ -92,6 +92,15 @@ def prepare(out, pilot=False):
         street_edges = [(i,j,k) for i,j,k,kind in edges if kind=='road']
         contacts = [(i,gid(cell),area,int(cell in blocked)) for i,fragments in sorted(allocation.items())
                     for cell,area in sorted(fragments.items())]
+        for kind, pairs in (
+            ('road link', (tuple(sorted((i,j))) for i,j,_ in street_edges)),
+            ('road contact', ((i,c) for i,c,_,_ in contacts)),
+        ):
+            seen = set()
+            for pair in pairs:
+                if pair in seen:
+                    raise ValueError(f'duplicate urban {kind} {pair}')
+                seen.add(pair)
         entries = [len(s),n,len(street_edges),len(contacts),len(faces),rows,cols]
         variants[suffix]=dict(segments=len(s),controls=n,links=len(street_edges),contacts=len(contacts),
                               restricted_contacts=sum(e[-1] for e in contacts),modified_faces=len(faces),road_area_m2=sum(areas[:n]))

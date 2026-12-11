@@ -1,0 +1,120 @@
+Diagnóstico territorial
+Simulación de inundaciones
+Evaluación de drenaje
+Procesamiento
+
+Yacuiba · Tarija, Bolivia
+
+Procesamiento
+
+Consulta cómo se repartió el dominio y qué calculó cada proceso.
+
+Recursos para la próxima ejecución
+Modalidad de procesamiento
+Secuencial
+OpenMP
+OpenMPI
+Híbrida
+
+1 ranks × 1 hilos por rank = 1 hilos de cálculo.
+
+Contenedores en una sola máquina. Master: 4 CPU lógicas; 4 visibles por afinidad. Presupuesto: 4 hilos totales, hasta 3 ranks y 4 hilos por rank.
+
+Recursos y modalidades
+Estimar almacenamiento
+Ejecutar simulación
+
+Usa el escenario configurado en Simulación de inundaciones.
+
+Hay cambios pendientes de ejecutar.
+
+El motor está calculando el escenario.
+
+Resultados guardados
+Calles urbanas · Híbrida · Área urbana · 60 mm/h · bafbb1
+Híbrida · Área urbana · 60 mm/h · 5205f5
+Calles urbanas · OpenMP · Área urbana · 60 mm/h · 7a10ad
+OpenMP · Área urbana · 60 mm/h · ddef9b
+Calles urbanas · OpenMPI · Área urbana · 60 mm/h · 423ee7
+OpenMPI · Área urbana · 60 mm/h · 384325
+Calles urbanas · Secuencial · Área urbana · 60 mm/h · 35bcb1
+Secuencial · Área urbana · 60 mm/h · 1304ec
+OpenMPI · Área urbana · 60 mm/h · 8cdd44
+OpenMP · Área urbana · 60 mm/h · 099286
+Secuencial · Área urbana · 60 mm/h · d627b6
+
+Resultado seleccionado: Calles urbanas · OpenMPI · Área urbana · 60 mm/h · 423ee7
+Ejecutado en OpenMPI
+
+Gestionar resultados
+Reproducir un resultado
+Procesos del resultado seleccionado
+
+OpenMPI · 3 procesos · 1.226 × 1.452 celdas · 30 min simulados
+
+Contenedores en una sola máquina.
+
+Proceso	Host	Fila inicial	Bloque	Celdas	Controles viales	Hilos	Pasos/subpasos	Cálculo (s)	Comunicación (s)	Superficial entre ranks (m³)	Infraestructura entre ranks (m³)
+Master
+Rank 0
+	master	0	409 × 1452	593.868	0	1	1845	86,4031	21,9257	0	No aplica
+Worker
+Rank 1
+	worker1	409	409 × 1452	593.868	6.002	1	1845	90,6508	17,6808	0	No aplica
+Worker
+Rank 2
+	worker2	818	408 × 1452	592.416	0	1	1845	83,7805	24,5486	0	No aplica
+Qué significa cada columna
+Tiempos por fase
+
+Simulación terminada. Profundidad máxima: 1,714 m.
+
+Balance de masa del dominio
+Comparación de rendimiento
+
+Selecciona ejecuciones guardadas con el mismo trabajo y alcance temporal. Una comparación controlada requiere verificar la infraestructura experimental: el equipo, los nodos disponibles, sus límites, los motores y sus bibliotecas. Los ranks, hilos y nodos utilizados en cada ejecución pueden variar.
+
+Referencia secuencial
+Sin referencia
+Calles urbanas · Secuencial · Área urbana · 60 mm/h · 35bcb1
+Secuencial · Área urbana · 60 mm/h · 1304ec
+Secuencial · Área urbana · 60 mm/h · d627b6
+Alcance del tiempo
+Núcleo computacional
+Total instrumentado del motor
+Ejecuciones comparadas
+ Calles urbanas · Híbrida · Área urbana · 60 mm/h · bafbb1 · 2×2
+ Híbrida · Área urbana · 60 mm/h · 5205f5 · 2×2
+ Calles urbanas · OpenMP · Área urbana · 60 mm/h · 7a10ad · 1×2
+ OpenMP · Área urbana · 60 mm/h · ddef9b · 1×2
+ Calles urbanas · OpenMPI · Área urbana · 60 mm/h · 423ee7 · 3×1
+ OpenMPI · Área urbana · 60 mm/h · 384325 · 3×1
+ Calles urbanas · Secuencial · Área urbana · 60 mm/h · 35bcb1 · 1×1
+ Secuencial · Área urbana · 60 mm/h · 1304ec · 1×1
+ OpenMPI · Área urbana · 60 mm/h · 8cdd44 · 3×1
+ OpenMP · Área urbana · 60 mm/h · 099286 · 1×2
+ Secuencial · Área urbana · 60 mm/h · d627b6 · 1×1
+
+Escenario de referencia: Vial · Sin intervención · yacuiba, 1226 × 1452 a 30 m · Área urbana · 60 mm/h durante 10 min · 30 min · Paso solicitado: 15 s · Paso efectivo nominal: 0,97629 s · 1845 subpasos · Perfil: performance.
+
+Resultado	Modalidad	Ranks	Hilos por rank	Recursos efectivos	Tiempo (s)	Speedup	Eficiencia (%)	Reducción (%)	Comparabilidad
+Calles urbanas · Secuencial · Área urbana · 60 mm/h · 35bcb1	Secuencial	1	1	1	203,519649	1	100	0	Referencia secuencial · Controlada
+Calles urbanas · OpenMPI · Área urbana · 60 mm/h · 423ee7	OpenMPI	3	1	3	108,332202	1,8787	62,62	46,77	Controlada
+Tiempos del núcleo computacional
+Secuencial 1×1 · 35bcb1
+203,519649 s
+OpenMPI 3×1 · 423ee7
+108,332202 s
+Speedup
+Secuencial 1×1 · 35bcb1
+1 ×
+OpenMPI 3×1 · 423ee7
+1,878663 ×
+Eficiencia
+Secuencial 1×1 · 35bcb1
+100 %
+OpenMPI 3×1 · 423ee7
+62,622084 %
+Mediciones y entorno por ejecución
+Cómo se miden los tiempos y la eficiencia
+Uso académico y exploratorio. Los datos de terreno no constituyen una predicción de inundaciones.

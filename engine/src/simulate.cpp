@@ -136,7 +136,7 @@ struct Runtime {
         return local;
 #endif
     }
-    std::vector<char> reports(const std::array<char,512>& local) const {
+    template<size_t N> std::vector<char> reports(const std::array<char,N>& local) const {
         std::vector<char> result(rank == 0 ? size*local.size() : 0);
 #ifdef CHACO_MPI
         MPI_Gather(local.data(), local.size(), MPI_CHAR, result.data(), local.size(), MPI_CHAR, 0, MPI_COMM_WORLD);
@@ -241,8 +241,10 @@ struct Drainage : chaco::PostSurface {
     }
 
     void apply(double dt, double time, std::vector<double>& next, chaco::Sources* source) override {
+        const double started=now();
         if (capacity == 0) {
             if (series.is_open()) series << time << ',' << time+dt << ",0,0,0,0,0,0,0,0,0,0,0\n";
+            phase_s+=now()-started;
             return;
         }
         double available = 0;
@@ -267,6 +269,7 @@ struct Drainage : chaco::PostSurface {
                     check(next[i], i, *source);
                 }
             }
+            if (!external && outlet<0) crossing_m3+=transfer[0];
             reduce(transfer.data(),source ? 5 : 1);
         }
         if (outlet >= 0) {
@@ -282,8 +285,11 @@ struct Drainage : chaco::PostSurface {
         if (series.is_open()) series << time << ',' << time+dt << ',' << transfer[0] << ',' << transfer[0]/dt << ','
             << captured << ',' << (external ? 0. : transfer[0]) << ',' << (external ? transfer[0] : 0.) << ','
             << active_s << ',' << (available >= limit) << ',' << transfer[1] << ',' << transfer[2] << ','
-            << transfer[3] << ',' << transfer[4] << '\n';
+             << transfer[3] << ',' << transfer[4] << '\n';
+        phase_s+=now()-started;
     }
+
+    double crossing_m3{}, phase_s{};
 
 private:
 #ifdef CHACO_MPI
@@ -331,7 +337,8 @@ void simulate(const Runtime& rt, int argc, char** argv) {
     if (argc < 16) throw std::invalid_argument(
         "Usage: simulate terrain.f32 out rows cols cell_m rain_mm_h rain_s total_s loss_pct initial_m k_m2_s dt_s save_s boundary threads [block_rows] [--mask FILE] [--region all|highlands|urban] [--vectors] [--transit] [--temporal] [--sources]\n"
         "boundary: closed, free, a stage in m, or four comma-separated faces N,E,S,W; save_s=0: final only; "
-        "block_rows: comma-separated positive row counts in rank order; --drainage FILE: CHACO-DRAIN-1 contract");
+        "block_rows: comma-separated positive row counts in rank order; --drainage FILE: CHACO-DRAIN-1; "
+        "--stormwater FILE: CHACO-STORMWATER-1 (urban network only)");
     const fs::path input = argv[1], dest = argv[2];
     const int rows = integer(argv[3], 1, 100000), cols = integer(argv[4], 1, 100000);
     if (rows < rt.size || rows > std::numeric_limits<int>::max()/cols)
@@ -376,7 +383,7 @@ void simulate(const Runtime& rt, int argc, char** argv) {
         for (int i=0; i<rt.size; ++i) blocks.push_back(rows/rt.size+(i<rows%rt.size));
     }
     bool vectors = false, transit = false, temporal = false, sources = false;
-    fs::path mask, drainage, aoi_path, urban_path;
+    fs::path mask, drainage, aoi_path, urban_path, stormwater;
     double dv=.5, exchange_k=2.;
     bool urban_bilinear=false, urban_limited=true, urban_no_faces=false;
     int region = -1;
@@ -394,6 +401,7 @@ void simulate(const Runtime& rt, int argc, char** argv) {
         else if (flag == "--urban-no-faces") urban_no_faces=true; // pilot equivalence only
         else if (flag == "--mask" && arg+1 < argc) mask = argv[++arg];
         else if (flag == "--drainage" && arg+1 < argc && drainage.empty()) drainage = argv[++arg];
+        else if (flag == "--stormwater" && arg+1 < argc && stormwater.empty()) stormwater = argv[++arg];
         else if (flag == "--aoi-mask" && arg+1 < argc && aoi_path.empty()) aoi_path = argv[++arg];
         else if (flag == "--region" && arg+1 < argc) {
             const std::string label = argv[++arg];
@@ -407,6 +415,7 @@ void simulate(const Runtime& rt, int argc, char** argv) {
     const bool vial=!urban_path.empty();
     if(!vial && dt>a/(4*k)) throw std::invalid_argument("territorial step exceeds A/(4k)");
     if(vial && !drainage.empty()) throw std::invalid_argument("drainage requires a territorial simulation");
+    if(!vial && !stormwater.empty()) throw std::invalid_argument("stormwater requires an urban network");
     std::vector<int> counts(rt.size), offsets(rt.size);
     for (int i=0, offset=0; i<rt.size; ++i) {
         counts[i] = blocks[i]*cols;
@@ -513,6 +522,7 @@ void simulate(const Runtime& rt, int argc, char** argv) {
         }
         auto start_rows=offsets;start_rows.push_back(rows*cols);
         streets=std::make_unique<urban::Solver>(rt,*network,g,start_rows,labels,initial,dv,exchange_k,urban_bilinear,urban_limited,sources,vectors,temporal);
+        if(!stormwater.empty()) streets->collector=std::make_unique<urban::Stormwater>(rt,stormwater,*streets,start_rows);
         effective=std::min(dt,.8*streets->stable);
         if(!(effective>0) || total_s/effective>1e7) throw std::invalid_argument("urban stable step requires more than 10 million substeps");
         if(initial>=.05 && !rt.rank) for(const auto& road:network->roads) streets->simultaneous+=road.length;
@@ -660,7 +670,7 @@ void simulate(const Runtime& rt, int argc, char** argv) {
             field(metrics.peak,"peak"); field(metrics.peak_time,"peak-time");
             field(metrics.arrival,"arrival"); field(metrics.duration,"duration");
         }
-        if(vial) streets->save(dest,index,final,time>previous_frame?time-previous_frame:1.);
+        if(vial) streets->save(dest,index,final,time>previous_frame?time-previous_frame:1.,consolidation,writing);
         previous_frame = time;
     };
 
@@ -715,15 +725,21 @@ void simulate(const Runtime& rt, int argc, char** argv) {
     if(vial) communication=streets->communication;
     std::array<char,128> host{};
     gethostname(host.data(), host.size()-1);
-    std::array<char,512> report{};
-    const double drain_communication = drain ? drain->communication : 0.;
-    const int report_size=std::snprintf(report.data(), report.size(), "%d,%s,%d,%d,%d,%d,%d,%d,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.17g,%.9g",
+    std::array<char,768> report{};
+    const auto* collector=vial?streets->collector.get():nullptr;
+    const double drain_communication = drain ? drain->communication : collector ? collector->communication : 0.;
+    const double indicator_comm = (vial?streets->indicator_reduce_s:0.)+(collector?collector->observation_comm_s:0.);
+    const double intervention = drain ? drain->phase_s : collector ? collector->kernel : 0.;
+    const int report_size=std::snprintf(report.data(), report.size(), "%d,%s,%d,%d,%d,%d,%d,%d,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.17g,%.9g,%.9g,%.9g,%.9g,%.17g",
                   rt.rank, host.data(), offsets[rt.rank]/cols, g.rows, cols, counts[rt.rank], actual_threads,
-                  steps, load, preparation, std::max(0.,calculation-communication-drain_communication), communication,
-                  consolidation, writing, vial?streets->crossing:halos ? halos->crossing : 0., drain_communication);
+                  steps, load, preparation, std::max(0.,calculation-communication-intervention-indicator_comm), communication,
+                  consolidation, writing, vial?streets->crossing:halos ? halos->crossing : 0., drain_communication,
+                  vial?streets->flow_exchange_s:0., indicator_comm, std::max(0.,intervention-drain_communication),
+                  drain?drain->crossing_m3:collector?collector->crossing_m3:0.);
     if(vial) std::snprintf(report.data()+report_size,report.size()-report_size,",%zu,%zu,%d\n",streets->road_ids.size(),streets->arcs.size(),streets->cross_arcs);
     else report[report_size]='\n';
     const auto reports = rt.reports(report);
+    if(vial && streets->collector) streets->collector->save(rt,dest,sources);
     struct rusage usage{};
     const long rss = getrusage(RUSAGE_SELF,&usage)==0 ? usage.ru_maxrss : -1;
     // Keep affinity outside the fixed-size rank CSV records (large CPU sets can exceed them).
@@ -762,7 +778,7 @@ void simulate(const Runtime& rt, int argc, char** argv) {
             stats.close();
         }
         auto file = output(dest/"ranks.csv");
-        file << "rank,host,start_row,rows,cols,cells,threads,steps,load_s,prepare_s,compute_s,halo_s,gather_s,write_s,crossing_m3,drain_comm_s";
+        file << "rank,host,start_row,rows,cols,cells,threads,steps,load_s,prepare_s,compute_s,halo_s,gather_s,write_s,crossing_m3,drain_comm_s,flow_exchange_s,indicator_comm_s,intervention_compute_s,infrastructure_crossing_m3";
         if(vial) file<<",road_controls,directed_arcs,cross_rank_arcs";
         file<<'\n';
         for (int r=0; r<rt.size; ++r) file << reports.data()+r*report.size();
@@ -773,12 +789,12 @@ void simulate(const Runtime& rt, int argc, char** argv) {
     const auto peaks = rt.maxima(kernel_windows);
     if (rt.rank==0) {
         auto timing = output(dest/"timing.csv");
-        timing << "scope,kernel_s,engine_s,source,compiler,flags\n";
+        timing << "scope,kernel_s,engine_s,source,compiler,flags,breakdown_scope\n";
         timing << "windows-max-v1," << std::accumulate(peaks.begin(),peaks.end()-1,0.) << ',' << peaks.back() << ',';
 #ifdef CHACO_SOURCE_REV
         timing << CHACO_SOURCE_REV << ',' << std::quoted(__VERSION__) << ',' << std::quoted(CHACO_BUILD_FLAGS);
 #endif
-        timing << '\n';
+        timing << ",rank-phases-v2\n";
         timing.close();
         auto placement_file = output(dest/"placement.csv");
         placement_file << "rank,rss_kib,affinity\n";
@@ -791,6 +807,20 @@ void simulate(const Runtime& rt, int argc, char** argv) {
 }
 
 int main(int argc, char** argv) {
+#ifdef CHACO_VARIANT_FLAGS
+    if(argc==2 && std::string(argv[1])=="--build-info") {
+        std::cout << CHACO_SOURCE_REV << '\n' << __VERSION__ << '\n' << CHACO_BUILD_FLAGS << '\n' << CHACO_VARIANT_FLAGS << '\n';
+#ifdef _OPENMP
+        std::cout << _OPENMP;
+#endif
+        std::cout << '\n';
+#ifdef CHACO_MPI
+        std::cout << OMPI_MAJOR_VERSION << '.' << OMPI_MINOR_VERSION << '.' << OMPI_RELEASE_VERSION;
+#endif
+        std::cout << '\n';
+        return 0;
+    }
+#endif
     Runtime rt(argc, argv);
     try { simulate(rt, argc, argv); }
     catch (const std::exception& ex) {

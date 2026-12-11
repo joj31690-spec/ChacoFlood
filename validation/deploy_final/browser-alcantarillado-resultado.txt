@@ -1,0 +1,22 @@
+Procesos del resultado seleccionado
+
+OpenMPI · 3 procesos · 1.226 × 1.452 celdas · 30 min simulados
+
+Contenedores en una sola máquina.
+
+Proceso	Host	Fila inicial	Bloque	Celdas	Controles viales	Hilos	Pasos/subpasos	Cálculo (s)	Comunicación (s)	Superficial entre ranks (m³)	Infraestructura entre ranks (m³)
+Master
+Rank 0
+	master	0	409 × 1452	593.868	0	1	1845	133,0033	39,5616	0	0
+Worker
+Rank 1
+	worker1	409	409 × 1452	593.868	6.002	1	1845	138,5945	33,9758	0	0
+Worker
+Rank 2
+	worker2	818	408 × 1452	592.416	0	1	1845	125,9529	46,5974	0	0
+Qué significa cada columna
+Tiempos por fase
+
+Simulación terminada. Profundidad máxima: 1,714 m.
+
+Balance de masa del dominio

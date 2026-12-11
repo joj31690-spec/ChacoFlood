@@ -30,7 +30,7 @@ El script comprueba `3 × 1` en Master y ambos Workers y `2 × 2` en Master y Wo
 
 El [informe inicial](../VALIDACION_TECNICA.md), [Simulador](../SIMULADOR.md#comprobaciones-de-la-ampliación) y [Drenaje](../DRENAJE.md#comprobaciones) registran los ensayos nativos históricos con parámetros y tolerancias. Comprueban conservación y concordancia numérica, no predicción de un evento real.
 
-## Alcance de la verificación de publicación
+## Alcance de la verificación de publicación anterior
 
 En una copia aislada se compiló el motor nativo y se construyó la imagen del frontend sin caché de pasos. Se regeneró la grilla desde el recorte oficial conservado: los metadatos y el GeoTIFF de elevación coincidieron byte a byte con la referencia local. OpenTopography respondió a una petición por rango, pero la descarga completa de la ventana no se acreditó en esta pasada.
 
@@ -43,4 +43,4 @@ En Compose se usó un proyecto separado, con frontend recién construido, fuente
 - **Speedup y eficiencia**: con tiempo secuencial $T_1$, tiempo comparable $T_p$ y $p$ recursos efectivos, $S=T_1/T_p$, eficiencia $100S/p$ y reducción $100(1-T_p/T_1)$. Compare el mismo alcance y verifique terreno, escenario, análisis, guardados y entorno. El visor mantiene tiempos absolutos si no puede verificar la comparabilidad.
 - **Distribución y memoria**: `ranks.csv` registra host, bloque de filas, hilos, fases, halos y transferencias de agua, además de RSS máximo por proceso. La transferencia en m³ no mide tráfico de red en bytes. Ni el máximo ni la suma de máximos por rank representan el pico simultáneo de memoria MPI.
 
-Como referencias preliminares de la etapa nativa, un ensayo secuencial ANADEM sin guardados intermedios registró 212.076 KiB de RSS y 4,93 s de pared. Otro, con todos los análisis y cuatro instantes, registró 445.220 KiB y 22,32 s. [Simulador](../SIMULADOR.md) identifica los escenarios y el alcance. No son corridas comparables entre sí ni establecen escalabilidad. La campaña formal de rendimiento y la verificación entre máquinas independientes quedan fuera de esta publicación.
+Como referencias preliminares de la etapa nativa, un ensayo secuencial ANADEM sin guardados intermedios registró 212.076 KiB de RSS y 4,93 s de pared. Otro, con todos los análisis y cuatro instantes, registró 445.220 KiB y 22,32 s. [Simulador](../SIMULADOR.md) identifica los escenarios y el alcance. No son corridas comparables entre sí. Consulte la [campaña final de dominio completo](validacion-rendimiento.md) y la [correctitud matemática](correctitud-matematica.md). No se ensayaron máquinas independientes.

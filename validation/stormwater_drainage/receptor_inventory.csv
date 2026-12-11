@@ -1,0 +1,47 @@
+id,type,name,intermittent,seasonal,culvert,local_length_m,aoi_length_m,street_mask_length_m,osm_side,clear_north_piece_m,min_road_distance_m,nearest_segment,nearest_segment_allowed,near_anchor_count,screen,elevation_m,slope_deg,acc_cells,d8,urban_residual_peak,urban_residual_duration,cell,residual_area_m2,d8_reaches_street_mask,d8_enters_or_reenters_street_mask,d8_reaches_aoi
+way/119008695,river,,,,False,720.0,720.0,0,south,0,504.06,w1334580501:0:0:s0,False,0,identified_only,569.3776,11.603,5.0,5.0,0.0,0.0,1098608,900.0,False,False,True
+way/180946773,stream,Arroyo San Roque,,,False,3551.8,3551.8,393.7,crosses,198.1,131.52,w333519134:0:0:s6,True,0,identified_only,665.2453,6.2158,17.0,3.0,0.0004,0.0,874954,900.0,True,False,True
+way/203053680,stream,Arroyo Pocitos,,,False,9763.1,9763.1,8711.3,crosses,462.2,0.0,w1518990903:0:0:s0,False,1,accessible_geometry_only,622.7759,4.765,3.0,3.0,0.0,0.0,806809,781.491,True,False,True
+way/203053681,stream,Arroyo Yacuiba,,,False,7742.4,7742.4,6868.5,crosses,66.5,0.0,w991206064:0:0:s2,False,0,identified_only,606.9088,0.5339,91.0,0.0,0.398,1730.2054,957753,758.56,False,False,False
+way/444637640,drain,,,,False,264.2,264.2,264.2,crosses,0,4.4,w333202180:7:0:s0,True,0,identified_only,608.3626,1.5055,2.0,8.0,0.0,0.0,957789,787.814,True,False,True
+way/444642708,drain,,,,False,390.1,390.1,390.1,north,254.6,3.87,w333506755:0:0:s0,True,10,accessible_geometry_only,615.282,0.4257,7.0,3.0,0.239,1586.215,882288,863.458,True,False,True
+way/444642709,drain,,,,False,264.2,264.2,264.2,north,264.2,1.72,w628810930:0:0:s0,True,11,accessible_geometry_only,618.7394,2.0875,2.0,1.0,0.0001,0.0,861963,788.258,True,False,True
+way/444646428,drain,,,,False,437.8,437.8,437.8,north,437.8,5.66,w756396542:0:0:s0,True,10,accessible_geometry_only,623.6865,0.5627,3.0,2.0,0.0091,0.0,831479,651.583,True,False,True
+way/444646429,drain,,,,False,263.0,263.0,263.0,north,263.0,16.71,w800530414:7:0:s3,True,3,accessible_geometry_only,622.4085,0.8229,17.0,3.0,0.0003,0.0,845994,865.614,True,False,True
+way/486281356,stream,,yes,,False,199.4,199.4,199.4,north,0,5.2,w799286415:0:0:s0,True,0,identified_only,581.5449,1.1002,70.0,4.0,0.1393,833.4588,1057946,718.386,True,False,True
+way/628810933,drain,,,,True,19.5,19.5,19.5,north,19.5,12.11,w532346002:3:0:s1,True,0,identified_only,615.7084,1.1052,11.0,1.0,0.0003,0.0,882286,757.371,True,False,True
+way/628810934,drain,,,,False,378.2,378.2,378.2,north,378.2,5.19,w800530414:5:0:s0,True,13,accessible_geometry_only,619.0193,0.3098,4.0,2.0,0.0061,0.0,866316,610.125,True,False,True
+way/629555416,stream,Arroyo Pocitos,,,False,3269.0,3269.0,1847.1,crosses,3109.8,0.0,w332768779:15:0:s0,True,11,accessible_geometry_only,627.1074,3.2394,12.0,1.0,0.0003,0.0,758901,840.249,True,False,True
+way/669892846,stream,,yes,,False,239.1,239.1,0,north,239.1,141.43,w332766383:2:0:s2,True,0,identified_only,646.0235,1.4813,7.0,2.0,0.0002,0.0,748709,900.0,True,True,True
+way/799227791,stream,Arroyo Yacuiba,,,False,648.9,648.9,648.9,crosses,0,18.65,w333519134:0:0:s3,False,0,identified_only,645.1482,5.1546,11.0,8.0,0.1998,1227.7388,869157,900.0,True,False,True
+way/800530371,drain,,,,False,372.5,372.5,372.5,north,372.5,8.18,w155870271:23:0:s2,True,12,accessible_geometry_only,617.5161,2.037,4.0,2.0,0.0001,0.0,890994,808.07,True,False,True
+way/800530372,drain,,,,False,11.4,11.4,11.4,north,11.4,11.75,w333202154:0:0:s0,True,4,accessible_geometry_only,614.4631,1.1938,6.0,8.0,0.0001,0.0,885198,900.0,True,False,True
+way/800530373,drain,,,,True,11.0,11.0,11.0,north,11.0,10.11,w333202154:0:0:s0,True,0,identified_only,615.4246,1.2603,5.0,1.0,0.0,0.0,885197,900.0,True,False,True
+way/800530379,drain,,,,False,45.1,45.1,45.1,north,45.1,10.26,w155870271:23:0:s0,True,2,accessible_geometry_only,618.8293,1.6497,4.0,1.0,0.0002,0.0,898252,747.828,True,False,True
+way/800530380,drain,,,,False,279.7,279.7,279.7,crosses,152.3,5.51,w333202159:9:0:s0,True,5,accessible_geometry_only,613.1277,1.1652,3.0,1.0,0.0,0.0,905527,692.111,True,False,True
+way/800530381,drain,,,,True,11.0,11.0,11.0,north,11.0,0.0,w333202159:9:0:s0,True,0,identified_only,613.1277,1.1652,3.0,1.0,0.0,0.0,905527,692.111,True,False,True
+way/800530382,drain,,,,False,192.5,192.5,192.5,north,192.5,5.51,w333202159:9:0:s0,True,5,accessible_geometry_only,613.1277,1.1652,3.0,1.0,0.0,0.0,905527,692.111,True,False,True
+way/800530383,drain,,,,True,11.0,11.0,11.0,north,11.0,0.0,w333202154:7:0:s0,True,0,identified_only,615.0685,0.9908,4.0,2.0,0.0001,0.0,902617,678.247,True,False,True
+way/800530384,drain,,,,False,98.4,98.4,98.4,north,98.4,5.51,w333202154:7:0:s0,True,2,accessible_geometry_only,615.0685,0.9908,4.0,2.0,0.0001,0.0,902617,678.247,True,False,True
+way/800530385,drain,,,,True,12.5,12.5,12.5,north,12.5,0.0,w333200752:7:0:s1,True,0,identified_only,616.1012,0.3247,1.0,6.0,0.0,0.0,901162,818.56,True,False,True
+way/800530386,drain,,,,False,42.8,42.8,42.8,north,42.8,6.94,w333200752:7:0:s1,True,1,accessible_geometry_only,615.7,0.3414,3.0,5.0,0.0431,0.0,899709,900.0,True,False,True
+way/800530387,drain,,,,True,43.9,43.9,43.9,north,43.9,55.34,w155870271:23:0:s0,True,0,identified_only,616.7661,2.1347,6.0,1.0,0.0002,0.0,898254,900.0,True,False,True
+way/800530395,drain,,,,False,118.2,118.2,118.2,north,118.2,3.23,w800530397:3:0:s0,True,8,accessible_geometry_only,615.7625,0.5668,1.0,1.0,0.0,0.0,886648,794.156,True,False,True
+way/800530396,drain,,,,True,11.0,11.0,11.0,north,11.0,0.0,w333200752:11:0:s0,True,0,identified_only,615.5745,0.5605,2.0,5.0,0.0001,0.0,885193,629.7,True,False,True
+way/800530409,drain,,,,False,62.7,62.7,62.7,north,62.7,5.51,w333200752:11:0:s0,True,6,accessible_geometry_only,615.5745,0.5605,2.0,5.0,0.0001,0.0,885193,629.7,True,False,True
+way/800530410,drain,,,,True,10.4,10.4,10.4,north,10.4,10.76,w800530408:0:0:s1,True,0,identified_only,615.2945,0.339,5.0,3.0,0.1666,1382.9199,883739,633.279,True,False,True
+way/800530411,drain,,,,False,31.6,31.6,31.6,north,31.6,10.64,w800530408:0:0:s1,True,4,accessible_geometry_only,615.5563,0.9527,4.0,1.0,0.0002,0.0,883738,773.538,True,False,True
+way/800530412,drain,,,,True,14.6,14.6,14.6,north,14.6,10.64,w800530408:0:0:s1,True,0,identified_only,615.5563,0.9527,4.0,1.0,0.0002,0.0,883738,773.538,True,False,True
+way/875596670,drain,,,,False,24.0,24.0,24.0,north,24.0,58.76,w333200752:7:0:s1,True,1,accessible_geometry_only,615.6432,0.0333,67.0,0.0,0.1054,1428.1176,899708,900.0,False,False,False
+way/875596671,drain,,,,True,9.0,9.0,9.0,north,9.0,49.73,w333200752:7:0:s1,True,0,identified_only,615.6432,0.0333,67.0,0.0,0.1054,1428.1176,899708,900.0,False,False,False
+way/875596673,drain,,,,False,338.4,338.4,338.4,north,338.4,5.29,w756396542:0:0:s0,True,4,accessible_geometry_only,623.6865,0.5627,3.0,2.0,0.0091,0.0,831479,651.583,True,False,True
+way/875596674,drain,,,,True,11.0,11.0,11.0,north,11.0,0.0,w756396542:0:0:s0,True,0,identified_only,623.6865,0.5627,3.0,2.0,0.0091,0.0,831479,651.583,True,False,True
+way/964962675,stream,,yes,,False,5043.5,5043.5,0,south,0,929.21,w333521000:0:0:s0,False,0,identified_only,579.181,3.5978,120.0,0.0,0.0,0.0,1111690,900.0,False,False,False
+way/964978126,stream,,yes,,False,3.7,3.7,0,south,0,2413.69,w1434675106:9:0:s15,False,0,identified_only,683.5087,3.5552,3.0,1.0,0.0,0.0,955001,900.0,False,False,True
+way/964978127,stream,,yes,,False,683.6,683.6,0,south,0,2260.07,w566426476:2:0:s6,False,0,identified_only,662.4874,12.403,5.0,1.0,0.0,0.0,972407,900.0,False,False,True
+way/964978128,stream,,yes,,False,4046.1,4046.1,339.6,south,0,0.0,w885213651:30:0:s9,False,0,identified_only,601.0231,0.5059,98.0,6.0,0.1078,1519.9462,967970,751.54,True,False,True
+way/964978130,stream,,yes,,False,4175.4,4175.4,0,south,0,97.67,w885213651:30:1:s0,False,0,identified_only,581.5363,0.1655,381.0,4.0,0.281,1650.6169,1023131,900.0,True,False,True
+way/965009790,stream,,yes,,False,3217.1,3217.1,1253.1,south,0,0.0,w1559968314:0:0:s8,False,0,identified_only,615.1293,3.8399,1.0,4.0,0.0,0.0,941838,774.293,True,False,True
+way/965009791,stream,,yes,,False,2603.5,2603.5,1133.8,south,0,36.32,w1434675106:9:0:s2,False,0,identified_only,643.4057,5.9613,30.0,5.0,0.0003,0.0,846036,900.0,True,False,True
+way/965377686,stream,,yes,,False,1285.8,1285.8,0,south,0,1661.63,w203053655:0:0:s0,False,0,identified_only,641.8591,7.5957,4.0,2.0,0.0,0.0,1099958,900.0,False,False,True
+way/965377692,river,,yes,,False,2805.1,2805.1,0,south,0,838.99,w1367379374:0:0:s1,False,0,identified_only,573.6594,3.1204,11.0,2.0,0.0,0.0,1124711,900.0,False,False,True

@@ -1,0 +1,1271 @@
+{
+  "C": {
+    "sequential": {
+      "ranks": [
+        {
+          "rank": "0",
+          "host": "master",
+          "start_row": "0",
+          "rows": "3",
+          "cols": "2",
+          "cells": "6",
+          "threads": "1",
+          "steps": "1",
+          "load_s": "4.94790002e-05",
+          "prepare_s": "0.000230040001",
+          "compute_s": "3.50600021e-06",
+          "halo_s": "0",
+          "gather_s": "1.35000664e-06",
+          "write_s": "0.000626617999",
+          "crossing_m3": "0",
+          "drain_comm_s": "0",
+          "flow_exchange_s": "0",
+          "indicator_comm_s": "0",
+          "intervention_compute_s": "0",
+          "infrastructure_crossing_m3": "0"
+        }
+      ],
+      "timing": {
+        "scope": "windows-max-v1",
+        "kernel_s": "3.7399986467789859e-06",
+        "engine_s": "0.0015146789992286358",
+        "source": "1edc10a857dd4882f70ab4922ade219739de6de37cdc55779fd07eafacc915ef",
+        "compiler": "12.2.0",
+        "flags": "-Iinclude -O2 -std=c++17 -Wall -Wextra -Wpedantic",
+        "breakdown_scope": "rank-phases-v2"
+      },
+      "placement": [
+        {
+          "rank": "0",
+          "rss_kib": "38748",
+          "affinity": "0;1;2;3"
+        }
+      ],
+      "crossing_m3": 0.0,
+      "infrastructure_crossing_m3": 0.0,
+      "max_residual_m3": 0.0,
+      "compared_fields": 13,
+      "collector": null
+    },
+    "mpi": {
+      "ranks": [
+        {
+          "rank": "0",
+          "host": "master",
+          "start_row": "0",
+          "rows": "1",
+          "cols": "2",
+          "cells": "2",
+          "threads": "1",
+          "steps": "1",
+          "load_s": "9.29919988e-05",
+          "prepare_s": "0.003498548",
+          "compute_s": "3.45160006e-05",
+          "halo_s": "0.000167085",
+          "gather_s": "0.000269179003",
+          "write_s": "0.000803250001",
+          "crossing_m3": "0",
+          "drain_comm_s": "0",
+          "flow_exchange_s": "0",
+          "indicator_comm_s": "0",
+          "intervention_compute_s": "0",
+          "infrastructure_crossing_m3": "0"
+        },
+        {
+          "rank": "1",
+          "host": "worker1",
+          "start_row": "1",
+          "rows": "1",
+          "cols": "2",
+          "cells": "2",
+          "threads": "1",
+          "steps": "1",
+          "load_s": "0",
+          "prepare_s": "0.00363472",
+          "compute_s": "2.74109989e-05",
+          "halo_s": "0.000239636",
+          "gather_s": "9.09709925e-05",
+          "write_s": "0",
+          "crossing_m3": "0.25",
+          "drain_comm_s": "0",
+          "flow_exchange_s": "0",
+          "indicator_comm_s": "0",
+          "intervention_compute_s": "0",
+          "infrastructure_crossing_m3": "0"
+        },
+        {
+          "rank": "2",
+          "host": "worker2",
+          "start_row": "2",
+          "rows": "1",
+          "cols": "2",
+          "cells": "2",
+          "threads": "1",
+          "steps": "1",
+          "load_s": "0",
+          "prepare_s": "0.002961378",
+          "compute_s": "3.2826003e-05",
+          "halo_s": "0.000154509999",
+          "gather_s": "0.000146744998",
+          "write_s": "0",
+          "crossing_m3": "0",
+          "drain_comm_s": "0",
+          "flow_exchange_s": "0",
+          "indicator_comm_s": "0",
+          "intervention_compute_s": "0",
+          "infrastructure_crossing_m3": "0"
+        }
+      ],
+      "timing": {
+        "scope": "windows-max-v1",
+        "kernel_s": "0.00026754299999999943",
+        "engine_s": "0.00629314",
+        "source": "1edc10a857dd4882f70ab4922ade219739de6de37cdc55779fd07eafacc915ef",
+        "compiler": "12.2.0",
+        "flags": "-Iinclude -O2 -std=c++17 -Wall -Wextra -Wpedantic",
+        "breakdown_scope": "rank-phases-v2"
+      },
+      "placement": [
+        {
+          "rank": "0",
+          "rss_kib": "14764",
+          "affinity": "0;1;2;3"
+        },
+        {
+          "rank": "1",
+          "rss_kib": "14500",
+          "affinity": "0;1;2;3"
+        },
+        {
+          "rank": "2",
+          "rss_kib": "14420",
+          "affinity": "0;1;2;3"
+        }
+      ],
+      "crossing_m3": 0.25,
+      "infrastructure_crossing_m3": 0.0,
+      "max_residual_m3": 0.0,
+      "compared_fields": 13,
+      "collector": null
+    },
+    "openmp": {
+      "ranks": [
+        {
+          "rank": "0",
+          "host": "master",
+          "start_row": "0",
+          "rows": "3",
+          "cols": "2",
+          "cells": "6",
+          "threads": "2",
+          "steps": "1",
+          "load_s": "7.29540006e-05",
+          "prepare_s": "0.000988534",
+          "compute_s": "1.2489003e-05",
+          "halo_s": "0",
+          "gather_s": "1.67999679e-06",
+          "write_s": "0.000539593995",
+          "crossing_m3": "0",
+          "drain_comm_s": "0",
+          "flow_exchange_s": "0",
+          "indicator_comm_s": "0",
+          "intervention_compute_s": "0",
+          "infrastructure_crossing_m3": "0"
+        }
+      ],
+      "timing": {
+        "scope": "windows-max-v1",
+        "kernel_s": "1.2644002708839253e-05",
+        "engine_s": "0.002105759998812573",
+        "source": "1edc10a857dd4882f70ab4922ade219739de6de37cdc55779fd07eafacc915ef",
+        "compiler": "12.2.0",
+        "flags": "-Iinclude -O2 -std=c++17 -Wall -Wextra -Wpedantic",
+        "breakdown_scope": "rank-phases-v2"
+      },
+      "placement": [
+        {
+          "rank": "0",
+          "rss_kib": "46888",
+          "affinity": "0;1;2;3"
+        }
+      ],
+      "crossing_m3": 0.0,
+      "infrastructure_crossing_m3": 0.0,
+      "max_residual_m3": 0.0,
+      "compared_fields": 13,
+      "collector": null
+    },
+    "hybrid": {
+      "ranks": [
+        {
+          "rank": "0",
+          "host": "master",
+          "start_row": "0",
+          "rows": "2",
+          "cols": "2",
+          "cells": "4",
+          "threads": "2",
+          "steps": "1",
+          "load_s": "7.20660028e-05",
+          "prepare_s": "0.006106925",
+          "compute_s": "0.009382502",
+          "halo_s": "0.01049571",
+          "gather_s": "0.00552887199",
+          "write_s": "0.000756335994",
+          "crossing_m3": "0.25",
+          "drain_comm_s": "0",
+          "flow_exchange_s": "0",
+          "indicator_comm_s": "0",
+          "intervention_compute_s": "0",
+          "infrastructure_crossing_m3": "0"
+        },
+        {
+          "rank": "1",
+          "host": "worker1",
+          "start_row": "2",
+          "rows": "1",
+          "cols": "2",
+          "cells": "2",
+          "threads": "2",
+          "steps": "1",
+          "load_s": "0",
+          "prepare_s": "0.006190871",
+          "compute_s": "0.018759534",
+          "halo_s": "0.004836228",
+          "gather_s": "0.000144710997",
+          "write_s": "0",
+          "crossing_m3": "0",
+          "drain_comm_s": "0",
+          "flow_exchange_s": "0",
+          "indicator_comm_s": "0",
+          "intervention_compute_s": "0",
+          "infrastructure_crossing_m3": "0"
+        }
+      ],
+      "timing": {
+        "scope": "windows-max-v1",
+        "kernel_s": "0.023598095999999999",
+        "engine_s": "0.033854616999999997",
+        "source": "1edc10a857dd4882f70ab4922ade219739de6de37cdc55779fd07eafacc915ef",
+        "compiler": "12.2.0",
+        "flags": "-Iinclude -O2 -std=c++17 -Wall -Wextra -Wpedantic",
+        "breakdown_scope": "rank-phases-v2"
+      },
+      "placement": [
+        {
+          "rank": "0",
+          "rss_kib": "14956",
+          "affinity": "0;1;2;3"
+        },
+        {
+          "rank": "1",
+          "rss_kib": "14668",
+          "affinity": "0;1;2;3"
+        }
+      ],
+      "crossing_m3": 0.25,
+      "infrastructure_crossing_m3": 0.0,
+      "max_residual_m3": 0.0,
+      "compared_fields": 13,
+      "collector": null
+    }
+  },
+  "D": {
+    "sequential": {
+      "ranks": [
+        {
+          "rank": "0",
+          "host": "master",
+          "start_row": "0",
+          "rows": "3",
+          "cols": "2",
+          "cells": "6",
+          "threads": "1",
+          "steps": "1",
+          "load_s": "4.94409978e-05",
+          "prepare_s": "0.000267915002",
+          "compute_s": "1.57300019e-06",
+          "halo_s": "0",
+          "gather_s": "1.1768996e-05",
+          "write_s": "0.001360903",
+          "crossing_m3": "0",
+          "drain_comm_s": "0",
+          "flow_exchange_s": "0",
+          "indicator_comm_s": "0",
+          "intervention_compute_s": "0",
+          "infrastructure_crossing_m3": "0",
+          "road_controls": "2",
+          "directed_arcs": "2",
+          "cross_rank_arcs": "0"
+        }
+      ],
+      "timing": {
+        "scope": "windows-max-v1",
+        "kernel_s": "1.7359998309984803e-06",
+        "engine_s": "0.0021484409990080167",
+        "source": "1edc10a857dd4882f70ab4922ade219739de6de37cdc55779fd07eafacc915ef",
+        "compiler": "12.2.0",
+        "flags": "-Iinclude -O2 -std=c++17 -Wall -Wextra -Wpedantic",
+        "breakdown_scope": "rank-phases-v2"
+      },
+      "placement": [
+        {
+          "rank": "0",
+          "rss_kib": "46888",
+          "affinity": "0;1;2;3"
+        }
+      ],
+      "crossing_m3": 0.0,
+      "infrastructure_crossing_m3": 0.0,
+      "max_residual_m3": 0.0,
+      "compared_fields": 27,
+      "collector": null
+    },
+    "mpi": {
+      "ranks": [
+        {
+          "rank": "0",
+          "host": "master",
+          "start_row": "0",
+          "rows": "1",
+          "cols": "2",
+          "cells": "2",
+          "threads": "1",
+          "steps": "1",
+          "load_s": "0.000126141",
+          "prepare_s": "0.043138412",
+          "compute_s": "1.47040009e-05",
+          "halo_s": "5.71999408e-07",
+          "gather_s": "0.000200346003",
+          "write_s": "0.00482936699",
+          "crossing_m3": "0",
+          "drain_comm_s": "0",
+          "flow_exchange_s": "1.29999535e-07",
+          "indicator_comm_s": "6.27500049e-06",
+          "intervention_compute_s": "0",
+          "infrastructure_crossing_m3": "0",
+          "road_controls": "0",
+          "directed_arcs": "0",
+          "cross_rank_arcs": "0"
+        },
+        {
+          "rank": "1",
+          "host": "worker1",
+          "start_row": "1",
+          "rows": "1",
+          "cols": "2",
+          "cells": "2",
+          "threads": "1",
+          "steps": "1",
+          "load_s": "0",
+          "prepare_s": "0.056344832",
+          "compute_s": "3.28560054e-05",
+          "halo_s": "0.003124336",
+          "gather_s": "0.000514989984",
+          "write_s": "9.56006261e-07",
+          "crossing_m3": "0.125",
+          "drain_comm_s": "0",
+          "flow_exchange_s": "3.74759984e-05",
+          "indicator_comm_s": "0.000719701999",
+          "intervention_compute_s": "0",
+          "infrastructure_crossing_m3": "0",
+          "road_controls": "1",
+          "directed_arcs": "1",
+          "cross_rank_arcs": "1"
+        },
+        {
+          "rank": "2",
+          "host": "worker2",
+          "start_row": "2",
+          "rows": "1",
+          "cols": "2",
+          "cells": "2",
+          "threads": "1",
+          "steps": "1",
+          "load_s": "0",
+          "prepare_s": "0.048813568",
+          "compute_s": "2.70519995e-05",
+          "halo_s": "7.29809981e-05",
+          "gather_s": "0.000555368009",
+          "write_s": "9.48999514e-07",
+          "crossing_m3": "0",
+          "drain_comm_s": "0",
+          "flow_exchange_s": "5.04349991e-05",
+          "indicator_comm_s": "1.36480012e-05",
+          "intervention_compute_s": "0",
+          "infrastructure_crossing_m3": "0",
+          "road_controls": "1",
+          "directed_arcs": "1",
+          "cross_rank_arcs": "1"
+        }
+      ],
+      "timing": {
+        "scope": "windows-max-v1",
+        "kernel_s": "0.0038787780000000063",
+        "engine_s": "0.066719178000000004",
+        "source": "1edc10a857dd4882f70ab4922ade219739de6de37cdc55779fd07eafacc915ef",
+        "compiler": "12.2.0",
+        "flags": "-Iinclude -O2 -std=c++17 -Wall -Wextra -Wpedantic",
+        "breakdown_scope": "rank-phases-v2"
+      },
+      "placement": [
+        {
+          "rank": "0",
+          "rss_kib": "15160",
+          "affinity": "0;1;2;3"
+        },
+        {
+          "rank": "1",
+          "rss_kib": "15056",
+          "affinity": "0;1;2;3"
+        },
+        {
+          "rank": "2",
+          "rss_kib": "14876",
+          "affinity": "0;1;2;3"
+        }
+      ],
+      "crossing_m3": 0.125,
+      "infrastructure_crossing_m3": 0.0,
+      "max_residual_m3": 0.0,
+      "compared_fields": 27,
+      "collector": null
+    }
+  },
+  "E": {
+    "sequential": {
+      "ranks": [
+        {
+          "rank": "0",
+          "host": "master",
+          "start_row": "0",
+          "rows": "3",
+          "cols": "2",
+          "cells": "6",
+          "threads": "1",
+          "steps": "1",
+          "load_s": "7.94959997e-05",
+          "prepare_s": "0.000254786999",
+          "compute_s": "1.79999915e-06",
+          "halo_s": "0",
+          "gather_s": "1.21910052e-05",
+          "write_s": "0.002013167",
+          "crossing_m3": "0",
+          "drain_comm_s": "0",
+          "flow_exchange_s": "0",
+          "indicator_comm_s": "0",
+          "intervention_compute_s": "0",
+          "infrastructure_crossing_m3": "0",
+          "road_controls": "1",
+          "directed_arcs": "2",
+          "cross_rank_arcs": "0"
+        }
+      ],
+      "timing": {
+        "scope": "windows-max-v1",
+        "kernel_s": "2.0439983927644789e-06",
+        "engine_s": "0.002824160001182463",
+        "source": "1edc10a857dd4882f70ab4922ade219739de6de37cdc55779fd07eafacc915ef",
+        "compiler": "12.2.0",
+        "flags": "-Iinclude -O2 -std=c++17 -Wall -Wextra -Wpedantic",
+        "breakdown_scope": "rank-phases-v2"
+      },
+      "placement": [
+        {
+          "rank": "0",
+          "rss_kib": "46888",
+          "affinity": "0;1;2;3"
+        }
+      ],
+      "crossing_m3": 0.0,
+      "infrastructure_crossing_m3": 0.0,
+      "max_residual_m3": 0.0,
+      "compared_fields": 27,
+      "collector": null
+    },
+    "mpi": {
+      "ranks": [
+        {
+          "rank": "0",
+          "host": "master",
+          "start_row": "0",
+          "rows": "1",
+          "cols": "2",
+          "cells": "2",
+          "threads": "1",
+          "steps": "1",
+          "load_s": "0.000829379998",
+          "prepare_s": "0.079480445",
+          "compute_s": "1.30700028e-05",
+          "halo_s": "4.51000233e-07",
+          "gather_s": "0.000566207997",
+          "write_s": "0.00218661699",
+          "crossing_m3": "0",
+          "drain_comm_s": "0",
+          "flow_exchange_s": "1.52998837e-07",
+          "indicator_comm_s": "0.014100578",
+          "intervention_compute_s": "0",
+          "infrastructure_crossing_m3": "0",
+          "road_controls": "0",
+          "directed_arcs": "0",
+          "cross_rank_arcs": "0"
+        },
+        {
+          "rank": "1",
+          "host": "worker1",
+          "start_row": "1",
+          "rows": "1",
+          "cols": "2",
+          "cells": "2",
+          "threads": "1",
+          "steps": "1",
+          "load_s": "0",
+          "prepare_s": "0.074497594",
+          "compute_s": "3.24649991e-05",
+          "halo_s": "0.005395837",
+          "gather_s": "0.000435187001",
+          "write_s": "1.12901034e-06",
+          "crossing_m3": "0",
+          "drain_comm_s": "0",
+          "flow_exchange_s": "0.005335672",
+          "indicator_comm_s": "2.37780005e-05",
+          "intervention_compute_s": "0",
+          "infrastructure_crossing_m3": "0",
+          "road_controls": "1",
+          "directed_arcs": "1",
+          "cross_rank_arcs": "1"
+        },
+        {
+          "rank": "2",
+          "host": "worker2",
+          "start_row": "2",
+          "rows": "1",
+          "cols": "2",
+          "cells": "2",
+          "threads": "1",
+          "steps": "1",
+          "load_s": "0",
+          "prepare_s": "0.085145958",
+          "compute_s": "3.02590015e-05",
+          "halo_s": "0.013537962",
+          "gather_s": "0.000110958994",
+          "write_s": "1.38299583e-06",
+          "crossing_m3": "0.050000000000000003",
+          "drain_comm_s": "0",
+          "flow_exchange_s": "2.80859967e-05",
+          "indicator_comm_s": "2.21070004e-05",
+          "intervention_compute_s": "0",
+          "infrastructure_crossing_m3": "0",
+          "road_controls": "0",
+          "directed_arcs": "1",
+          "cross_rank_arcs": "1"
+        }
+      ],
+      "timing": {
+        "scope": "windows-max-v1",
+        "kernel_s": "0.014115551000000004",
+        "engine_s": "0.10406597500000001",
+        "source": "1edc10a857dd4882f70ab4922ade219739de6de37cdc55779fd07eafacc915ef",
+        "compiler": "12.2.0",
+        "flags": "-Iinclude -O2 -std=c++17 -Wall -Wextra -Wpedantic",
+        "breakdown_scope": "rank-phases-v2"
+      },
+      "placement": [
+        {
+          "rank": "0",
+          "rss_kib": "14844",
+          "affinity": "0;1;2;3"
+        },
+        {
+          "rank": "1",
+          "rss_kib": "14756",
+          "affinity": "0;1;2;3"
+        },
+        {
+          "rank": "2",
+          "rss_kib": "14948",
+          "affinity": "0;1;2;3"
+        }
+      ],
+      "crossing_m3": 0.05,
+      "infrastructure_crossing_m3": 0.0,
+      "max_residual_m3": 0.0,
+      "compared_fields": 27,
+      "collector": null
+    }
+  },
+  "F": {
+    "sequential": {
+      "ranks": [
+        {
+          "rank": "0",
+          "host": "master",
+          "start_row": "0",
+          "rows": "3",
+          "cols": "2",
+          "cells": "6",
+          "threads": "1",
+          "steps": "1",
+          "load_s": "8.40020002e-05",
+          "prepare_s": "0.000436943003",
+          "compute_s": "2.11699808e-06",
+          "halo_s": "0",
+          "gather_s": "1.25509941e-05",
+          "write_s": "0.00113537701",
+          "crossing_m3": "0",
+          "drain_comm_s": "0",
+          "flow_exchange_s": "0",
+          "indicator_comm_s": "0",
+          "intervention_compute_s": "6.36999175e-07",
+          "infrastructure_crossing_m3": "0",
+          "road_controls": "4",
+          "directed_arcs": "0",
+          "cross_rank_arcs": "0"
+        }
+      ],
+      "timing": {
+        "scope": "windows-max-v1",
+        "kernel_s": "2.9270013328641653e-06",
+        "engine_s": "0.0022672310005873442",
+        "source": "1edc10a857dd4882f70ab4922ade219739de6de37cdc55779fd07eafacc915ef",
+        "compiler": "12.2.0",
+        "flags": "-Iinclude -O2 -std=c++17 -Wall -Wextra -Wpedantic",
+        "breakdown_scope": "rank-phases-v2"
+      },
+      "placement": [
+        {
+          "rank": "0",
+          "rss_kib": "46888",
+          "affinity": "0;1;2;3"
+        }
+      ],
+      "crossing_m3": 0.0,
+      "infrastructure_crossing_m3": 0.0,
+      "max_residual_m3": 8.881784197001252e-16,
+      "compared_fields": 27,
+      "collector": {
+        "schema": "CHACO-STORMWATER-1",
+        "receiver_gid": 4,
+        "receiver_rank": 0,
+        "captured_m3": 0.19999999999999998,
+        "deposited_m3": 0.19999999999999998,
+        "residual_m3": 0,
+        "unused_capacity_m3": 2.7755575615628914e-17,
+        "utilization": 0.9999999999999999,
+        "protected_simultaneous_m": 0,
+        "receiver_simultaneous_m2": 0,
+        "timing_scope": "collector-apply-v2",
+        "max_rank_phase_s": 6.369991751853377e-07,
+        "max_rank_comm_s": 0,
+        "captured_by_source_m3": [
+          0.004347826086956522,
+          0.0005302226935312831,
+          0,
+          0.19512195121951217
+        ],
+        "deposited_by_source_m3": [
+          0.004347826086956522,
+          0.0005302226935312831,
+          0,
+          0.19512195121951217
+        ],
+        "transfer_residual_by_source_m3": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "inlets": [
+          {
+            "gid": 6,
+            "captured_m3": 0.04456521739130435
+          },
+          {
+            "gid": 6,
+            "captured_m3": 0.04456521739130435
+          },
+          {
+            "gid": 7,
+            "captured_m3": 0.021739130434782608
+          },
+          {
+            "gid": 8,
+            "captured_m3": 0.04456521739130435
+          },
+          {
+            "gid": 9,
+            "captured_m3": 0.04456521739130435
+          },
+          {
+            "gid": 9,
+            "captured_m3": 0
+          }
+        ]
+      }
+    },
+    "mpi": {
+      "ranks": [
+        {
+          "rank": "0",
+          "host": "master",
+          "start_row": "0",
+          "rows": "1",
+          "cols": "2",
+          "cells": "2",
+          "threads": "1",
+          "steps": "1",
+          "load_s": "7.03439982e-05",
+          "prepare_s": "0.15661212",
+          "compute_s": "0",
+          "halo_s": "3.6700294e-07",
+          "gather_s": "0.000246462998",
+          "write_s": "0.001322077",
+          "crossing_m3": "0",
+          "drain_comm_s": "0.000107845004",
+          "flow_exchange_s": "1.49000698e-07",
+          "indicator_comm_s": "0.051603977",
+          "intervention_compute_s": "3.02199624e-06",
+          "infrastructure_crossing_m3": "0.1108695652173913",
+          "road_controls": "2",
+          "directed_arcs": "0",
+          "cross_rank_arcs": "0"
+        },
+        {
+          "rank": "1",
+          "host": "worker1",
+          "start_row": "1",
+          "rows": "1",
+          "cols": "2",
+          "cells": "2",
+          "threads": "1",
+          "steps": "1",
+          "load_s": "0",
+          "prepare_s": "0.164697011",
+          "compute_s": "0",
+          "halo_s": "1.02299964e-06",
+          "gather_s": "0.000142595993",
+          "write_s": "6.79010554e-07",
+          "crossing_m3": "0",
+          "drain_comm_s": "0.001264736",
+          "flow_exchange_s": "1.84001692e-07",
+          "indicator_comm_s": "0.031448497",
+          "intervention_compute_s": "8.10199708e-06",
+          "infrastructure_crossing_m3": "0.089130434782608695",
+          "road_controls": "2",
+          "directed_arcs": "0",
+          "cross_rank_arcs": "0"
+        },
+        {
+          "rank": "2",
+          "host": "worker2",
+          "start_row": "2",
+          "rows": "1",
+          "cols": "2",
+          "cells": "2",
+          "threads": "1",
+          "steps": "1",
+          "load_s": "0",
+          "prepare_s": "0.136634467",
+          "compute_s": "0",
+          "halo_s": "7.919989e-07",
+          "gather_s": "0.000178586994",
+          "write_s": "8.3499981e-07",
+          "crossing_m3": "0",
+          "drain_comm_s": "0.001038891",
+          "flow_exchange_s": "2.400011e-07",
+          "indicator_comm_s": "8.4569001e-05",
+          "intervention_compute_s": "1.41589953e-05",
+          "infrastructure_crossing_m3": "0",
+          "road_controls": "0",
+          "directed_arcs": "0",
+          "cross_rank_arcs": "0"
+        }
+      ],
+      "timing": {
+        "scope": "windows-max-v1",
+        "kernel_s": "0.0014214949999999948",
+        "engine_s": "0.18678402299999999",
+        "source": "1edc10a857dd4882f70ab4922ade219739de6de37cdc55779fd07eafacc915ef",
+        "compiler": "12.2.0",
+        "flags": "-Iinclude -O2 -std=c++17 -Wall -Wextra -Wpedantic",
+        "breakdown_scope": "rank-phases-v2"
+      },
+      "placement": [
+        {
+          "rank": "0",
+          "rss_kib": "14804",
+          "affinity": "0;1;2;3"
+        },
+        {
+          "rank": "1",
+          "rss_kib": "14860",
+          "affinity": "0;1;2;3"
+        },
+        {
+          "rank": "2",
+          "rss_kib": "14844",
+          "affinity": "0;1;2;3"
+        }
+      ],
+      "crossing_m3": 0.0,
+      "infrastructure_crossing_m3": 0.2,
+      "max_residual_m3": 0.0,
+      "compared_fields": 27,
+      "collector": {
+        "schema": "CHACO-STORMWATER-1",
+        "receiver_gid": 4,
+        "receiver_rank": 2,
+        "captured_m3": 0.2,
+        "deposited_m3": 0.2,
+        "residual_m3": 0,
+        "unused_capacity_m3": 0,
+        "utilization": 1,
+        "protected_simultaneous_m": 0,
+        "receiver_simultaneous_m2": 0,
+        "timing_scope": "collector-apply-v2",
+        "max_rank_phase_s": 0.0012728379988402594,
+        "max_rank_comm_s": 0.0012647360017581377,
+        "captured_by_source_m3": [
+          0.004347826086956522,
+          0.0005302226935312831,
+          0,
+          0.1951219512195122
+        ],
+        "deposited_by_source_m3": [
+          0.004347826086956522,
+          0.0005302226935312831,
+          0,
+          0.1951219512195122
+        ],
+        "transfer_residual_by_source_m3": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "inlets": [
+          {
+            "gid": 6,
+            "captured_m3": 0.04456521739130435
+          },
+          {
+            "gid": 6,
+            "captured_m3": 0.04456521739130435
+          },
+          {
+            "gid": 7,
+            "captured_m3": 0.021739130434782608
+          },
+          {
+            "gid": 8,
+            "captured_m3": 0.04456521739130435
+          },
+          {
+            "gid": 9,
+            "captured_m3": 0.04456521739130435
+          },
+          {
+            "gid": 9,
+            "captured_m3": 0
+          }
+        ]
+      }
+    },
+    "openmp": {
+      "ranks": [
+        {
+          "rank": "0",
+          "host": "master",
+          "start_row": "0",
+          "rows": "3",
+          "cols": "2",
+          "cells": "6",
+          "threads": "2",
+          "steps": "1",
+          "load_s": "9.28670015e-05",
+          "prepare_s": "0.001983881",
+          "compute_s": "1.85450008e-05",
+          "halo_s": "0",
+          "gather_s": "1.76169815e-05",
+          "write_s": "0.00526706499",
+          "crossing_m3": "0",
+          "drain_comm_s": "0",
+          "flow_exchange_s": "0",
+          "indicator_comm_s": "0",
+          "intervention_compute_s": "3.18100138e-06",
+          "infrastructure_crossing_m3": "0",
+          "road_controls": "4",
+          "directed_arcs": "0",
+          "cross_rank_arcs": "0"
+        }
+      ],
+      "timing": {
+        "scope": "windows-max-v1",
+        "kernel_s": "2.2080002963775769e-05",
+        "engine_s": "0.0097336889994039666",
+        "source": "1edc10a857dd4882f70ab4922ade219739de6de37cdc55779fd07eafacc915ef",
+        "compiler": "12.2.0",
+        "flags": "-Iinclude -O2 -std=c++17 -Wall -Wextra -Wpedantic",
+        "breakdown_scope": "rank-phases-v2"
+      },
+      "placement": [
+        {
+          "rank": "0",
+          "rss_kib": "46888",
+          "affinity": "0;1;2;3"
+        }
+      ],
+      "crossing_m3": 0.0,
+      "infrastructure_crossing_m3": 0.0,
+      "max_residual_m3": 8.881784197001252e-16,
+      "compared_fields": 27,
+      "collector": {
+        "schema": "CHACO-STORMWATER-1",
+        "receiver_gid": 4,
+        "receiver_rank": 0,
+        "captured_m3": 0.19999999999999998,
+        "deposited_m3": 0.19999999999999998,
+        "residual_m3": 0,
+        "unused_capacity_m3": 2.7755575615628914e-17,
+        "utilization": 0.9999999999999999,
+        "protected_simultaneous_m": 0,
+        "receiver_simultaneous_m2": 0,
+        "timing_scope": "collector-apply-v2",
+        "max_rank_phase_s": 3.1810013751965016e-06,
+        "max_rank_comm_s": 0,
+        "captured_by_source_m3": [
+          0.004347826086956522,
+          0.0005302226935312831,
+          0,
+          0.19512195121951217
+        ],
+        "deposited_by_source_m3": [
+          0.004347826086956522,
+          0.0005302226935312831,
+          0,
+          0.19512195121951217
+        ],
+        "transfer_residual_by_source_m3": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "inlets": [
+          {
+            "gid": 6,
+            "captured_m3": 0.04456521739130435
+          },
+          {
+            "gid": 6,
+            "captured_m3": 0.04456521739130435
+          },
+          {
+            "gid": 7,
+            "captured_m3": 0.021739130434782608
+          },
+          {
+            "gid": 8,
+            "captured_m3": 0.04456521739130435
+          },
+          {
+            "gid": 9,
+            "captured_m3": 0.04456521739130435
+          },
+          {
+            "gid": 9,
+            "captured_m3": 0
+          }
+        ]
+      }
+    },
+    "hybrid": {
+      "ranks": [
+        {
+          "rank": "0",
+          "host": "master",
+          "start_row": "0",
+          "rows": "1",
+          "cols": "2",
+          "cells": "2",
+          "threads": "2",
+          "steps": "1",
+          "load_s": "7.20349999e-05",
+          "prepare_s": "0.005661324",
+          "compute_s": "0.002378318",
+          "halo_s": "8.71998054e-07",
+          "gather_s": "3.84109881e-05",
+          "write_s": "0.00115656701",
+          "crossing_m3": "0",
+          "drain_comm_s": "0.00444952",
+          "flow_exchange_s": "1.35998562e-07",
+          "indicator_comm_s": "0.000702956",
+          "intervention_compute_s": "6.26600013e-06",
+          "infrastructure_crossing_m3": "0.1108695652173913",
+          "road_controls": "2",
+          "directed_arcs": "0",
+          "cross_rank_arcs": "0"
+        },
+        {
+          "rank": "1",
+          "host": "worker1",
+          "start_row": "1",
+          "rows": "2",
+          "cols": "2",
+          "cells": "4",
+          "threads": "2",
+          "steps": "1",
+          "load_s": "0",
+          "prepare_s": "0.005733606",
+          "compute_s": "0.003188421",
+          "halo_s": "1.70399653e-06",
+          "gather_s": "9.78350035e-05",
+          "write_s": "6.34994649e-07",
+          "crossing_m3": "0",
+          "drain_comm_s": "0.001920181",
+          "flow_exchange_s": "1.36999006e-07",
+          "indicator_comm_s": "0.000708228999",
+          "intervention_compute_s": "1.95039975e-05",
+          "infrastructure_crossing_m3": "0",
+          "road_controls": "2",
+          "directed_arcs": "0",
+          "cross_rank_arcs": "0"
+        }
+      ],
+      "timing": {
+        "scope": "windows-max-v1",
+        "kernel_s": "0.0075388880000000005",
+        "engine_s": "0.015761905",
+        "source": "1edc10a857dd4882f70ab4922ade219739de6de37cdc55779fd07eafacc915ef",
+        "compiler": "12.2.0",
+        "flags": "-Iinclude -O2 -std=c++17 -Wall -Wextra -Wpedantic",
+        "breakdown_scope": "rank-phases-v2"
+      },
+      "placement": [
+        {
+          "rank": "0",
+          "rss_kib": "14868",
+          "affinity": "0;1;2;3"
+        },
+        {
+          "rank": "1",
+          "rss_kib": "14676",
+          "affinity": "0;1;2;3"
+        }
+      ],
+      "crossing_m3": 0.0,
+      "infrastructure_crossing_m3": 0.1108695652173913,
+      "max_residual_m3": 0.0,
+      "compared_fields": 27,
+      "collector": {
+        "schema": "CHACO-STORMWATER-1",
+        "receiver_gid": 4,
+        "receiver_rank": 1,
+        "captured_m3": 0.2,
+        "deposited_m3": 0.2,
+        "residual_m3": 0,
+        "unused_capacity_m3": 0,
+        "utilization": 1,
+        "protected_simultaneous_m": 0,
+        "receiver_simultaneous_m2": 0,
+        "timing_scope": "collector-apply-v2",
+        "max_rank_phase_s": 0.004455786001926754,
+        "max_rank_comm_s": 0.004449520001799101,
+        "captured_by_source_m3": [
+          0.004347826086956522,
+          0.0005302226935312831,
+          0,
+          0.1951219512195122
+        ],
+        "deposited_by_source_m3": [
+          0.004347826086956522,
+          0.0005302226935312831,
+          0,
+          0.1951219512195122
+        ],
+        "transfer_residual_by_source_m3": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "inlets": [
+          {
+            "gid": 6,
+            "captured_m3": 0.04456521739130435
+          },
+          {
+            "gid": 6,
+            "captured_m3": 0.04456521739130435
+          },
+          {
+            "gid": 7,
+            "captured_m3": 0.021739130434782608
+          },
+          {
+            "gid": 8,
+            "captured_m3": 0.04456521739130435
+          },
+          {
+            "gid": 9,
+            "captured_m3": 0.04456521739130435
+          },
+          {
+            "gid": 9,
+            "captured_m3": 0
+          }
+        ]
+      }
+    }
+  },
+  "drain": {
+    "sequential": {
+      "ranks": [
+        {
+          "rank": "0",
+          "host": "master",
+          "start_row": "0",
+          "rows": "3",
+          "cols": "2",
+          "cells": "6",
+          "threads": "1",
+          "steps": "1",
+          "load_s": "0.000486832003",
+          "prepare_s": "0.001349986",
+          "compute_s": "3.88099943e-06",
+          "halo_s": "0",
+          "gather_s": "1.93298547e-06",
+          "write_s": "0.002834566",
+          "crossing_m3": "0",
+          "drain_comm_s": "0",
+          "flow_exchange_s": "0",
+          "indicator_comm_s": "0",
+          "intervention_compute_s": "0.000226877",
+          "infrastructure_crossing_m3": "0"
+        }
+      ],
+      "timing": {
+        "scope": "windows-max-v1",
+        "kernel_s": "0.00023112599956220947",
+        "engine_s": "0.0058886529986921232",
+        "source": "1edc10a857dd4882f70ab4922ade219739de6de37cdc55779fd07eafacc915ef",
+        "compiler": "12.2.0",
+        "flags": "-Iinclude -O2 -std=c++17 -Wall -Wextra -Wpedantic",
+        "breakdown_scope": "rank-phases-v2"
+      },
+      "placement": [
+        {
+          "rank": "0",
+          "rss_kib": "46888",
+          "affinity": "0;1;2;3"
+        }
+      ],
+      "crossing_m3": 0.0,
+      "infrastructure_crossing_m3": 0.0,
+      "max_residual_m3": 0.0,
+      "compared_fields": 13,
+      "collector": null
+    },
+    "mpi": {
+      "ranks": [
+        {
+          "rank": "0",
+          "host": "master",
+          "start_row": "0",
+          "rows": "1",
+          "cols": "2",
+          "cells": "2",
+          "threads": "1",
+          "steps": "1",
+          "load_s": "6.46280023e-05",
+          "prepare_s": "0.01356795",
+          "compute_s": "1.68869956e-05",
+          "halo_s": "0.000132340003",
+          "gather_s": "0.000192196996",
+          "write_s": "0.00172099499",
+          "crossing_m3": "0",
+          "drain_comm_s": "7.37379996e-05",
+          "flow_exchange_s": "0",
+          "indicator_comm_s": "0",
+          "intervention_compute_s": "1.00569996e-05",
+          "infrastructure_crossing_m3": "0.125"
+        },
+        {
+          "rank": "1",
+          "host": "worker1",
+          "start_row": "1",
+          "rows": "1",
+          "cols": "2",
+          "cells": "2",
+          "threads": "1",
+          "steps": "1",
+          "load_s": "0",
+          "prepare_s": "0.078552276",
+          "compute_s": "2.5647998e-05",
+          "halo_s": "0.000158764",
+          "gather_s": "6.82280042e-05",
+          "write_s": "0",
+          "crossing_m3": "0",
+          "drain_comm_s": "6.30489994e-05",
+          "flow_exchange_s": "0",
+          "indicator_comm_s": "0",
+          "intervention_compute_s": "1.33800131e-06",
+          "infrastructure_crossing_m3": "0.125"
+        },
+        {
+          "rank": "2",
+          "host": "worker2",
+          "start_row": "2",
+          "rows": "1",
+          "cols": "2",
+          "cells": "2",
+          "threads": "1",
+          "steps": "1",
+          "load_s": "0",
+          "prepare_s": "0.029594721",
+          "compute_s": "1.84630007e-05",
+          "halo_s": "0.000131754001",
+          "gather_s": "7.90370032e-05",
+          "write_s": "0",
+          "crossing_m3": "0",
+          "drain_comm_s": "6.37849989e-05",
+          "flow_exchange_s": "0",
+          "indicator_comm_s": "0",
+          "intervention_compute_s": "1.48500112e-06",
+          "infrastructure_crossing_m3": "0"
+        }
+      ],
+      "timing": {
+        "scope": "windows-max-v1",
+        "kernel_s": "0.00024938200000000632",
+        "engine_s": "0.079168147999999994",
+        "source": "1edc10a857dd4882f70ab4922ade219739de6de37cdc55779fd07eafacc915ef",
+        "compiler": "12.2.0",
+        "flags": "-Iinclude -O2 -std=c++17 -Wall -Wextra -Wpedantic",
+        "breakdown_scope": "rank-phases-v2"
+      },
+      "placement": [
+        {
+          "rank": "0",
+          "rss_kib": "14932",
+          "affinity": "0;1;2;3"
+        },
+        {
+          "rank": "1",
+          "rss_kib": "14676",
+          "affinity": "0;1;2;3"
+        },
+        {
+          "rank": "2",
+          "rss_kib": "14772",
+          "affinity": "0;1;2;3"
+        }
+      ],
+      "crossing_m3": 0.0,
+      "infrastructure_crossing_m3": 0.25,
+      "max_residual_m3": 0.0,
+      "compared_fields": 13,
+      "collector": null
+    }
+  }
+}

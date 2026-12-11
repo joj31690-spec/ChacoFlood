@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
-import { api, executionDefaults, modeName, number, regionNames, resourceLimits, root, runTitle } from './simulation';
+import { api, executionDefaults, modeName, number, rankMetric, regionNames, resourceLimits, root, runTitle } from './simulation';
 import type { Mode, Rank, Run, Scenario, Simulation } from './simulation';
 import { bytes, json, ManageResults } from './results';
 import type { Space } from './results';
 
-type Replay = {scenario:Scenario;grid:{rows:number;cols:number;cell_m:number};drainage?:{capacity_m3_s:number};reference_id?:string;source:string|null};
+type Replay = {scenario:Scenario;grid:{rows:number;cols:number;cell_m:number};drainage?:{capacity_m3_s:number};stormwater?:{capacity_m3_s:number};reference_id?:string;source:string|null};
 type Execution = Pick<Scenario,'mode'|'threads'|'ranks'>;
 type Work = Record<string,unknown> & Pick<Scenario,'domain'|'rain_mm_h'|'rain_region'|'rain_minutes'|'total_minutes'|'dt_s'|'save_s'> & {steps:number;grid:Replay['grid'];drainage_capacity:number|null};
 type Perf = {resources:number|null;requested:number;scope:string;kernel_s:number|null;engine_s:number|null;oversubscribed:boolean;
-  scenario_hash:string|null;environment_hash:string|null;hosts:string[];environment:Record<string,unknown>|null;build:{source?:string;compiler?:string;flags?:string};binary_sha256:string};
+  scenario_hash:string|null;environment_hash:string|null;hosts:string[];environment:Record<string,unknown>|null;build:{source?:string;compiler?:string;flags?:string;variant_flags?:string};binary_sha256:string;
+  experiment?:Record<string,unknown>;scientific_files?:Record<string,string>;breakdown_scope?:string};
 type Row = {run:Run;performance:Perf|null;ranks:Rank[];is_baseline:boolean;time_s:number|null;
   relative:{speedup:number;efficiency_pct:number;reduction_pct:number}|null;
   comparison_status:'controlled'|'indicative'|'incompatible'|'insufficient';comparison_reason:string|null;
@@ -44,8 +45,8 @@ export function ReplaySaved({sim}: {sim:Simulation}) {
       <dl className="sample">{[
         ['Dominio',`${data.scenario.domain} · ${data.grid.rows} × ${data.grid.cols} · ${data.grid.cell_m} m`],
         ['Lluvia',`${regionNames[data.scenario.rain_region]} · ${data.scenario.rain_mm_h} mm/h · ${data.scenario.rain_minutes} min`],
-        ['Simulación',`${data.scenario.total_minutes} min · paso de ${data.scenario.dt_s} s`],
-        ['Drenaje',data.drainage ? `${data.drainage.capacity_m3_s} m³/s · referencia ${data.reference_id?.slice(0,6)}` : 'Sin drenaje'],
+        ['Simulación',`${data.scenario.total_minutes} min · paso solicitado de ${data.scenario.urban?.max_dt_s ?? data.scenario.dt_s} s`],
+        ['Intervención',data.stormwater ? `Alcantarillado pluvial urbano · ${data.stormwater.capacity_m3_s} m³/s` : data.drainage ? `Drenaje territorial · ${data.drainage.capacity_m3_s} m³/s` : 'Sin intervención'],
       ].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
       <details><summary>Configuración guardada</summary><dl className="sample">{Object.entries(data.scenario).filter(([k])=>!['ranks','threads','mode'].includes(k)).map(([k,v])=><div key={k}><dt>{label(k)}</dt><dd>{typeof v==='boolean'?(v?'Sí':'No'):String(v)}</dd></div>)}</dl></details>
       {!data.source && <p className="muted">No se conoce la versión original del motor. La copia usará el motor instalado.</p>}
@@ -79,7 +80,9 @@ const labels:Record<string,string> = {domain:'Dominio', rain_mm_h:'Intensidad de
   boot_fingerprint:'Identidad del anfitrión durante el arranque registrado',affinity:'Afinidad disponible',node_cpus:'CPU efectivas del nodo',
   mpi_version:'Versión de OpenMPI',threads_limit:'Límite de hilos',memory_limit:'Límite de memoria',memory_total:'Memoria del equipo',slots:'Slots MPI',
   legacy_infrastructure:'Identidad del anfitrión, inventario completo de nodos y bibliotecas de los motores',
-  node_inventory:'Inventario de nodos',build:'Compilación del motor'};
+  node_inventory:'Inventario de nodos',build:'Compilación del motor',build_family:'Familia de ejecutables',
+  model:'Modelo hidráulico', temporal_contract:'Contrato temporal', network_contract:'Contrato de red',
+  intervention:'Tipo de intervención',intervention_contract:'Contrato de intervención',stormwater_identity:'Contrato consumido de alcantarillado'};
 const label = (k:string) => {
   const [section,name,field] = k.split(':');
   if (section==='nodes' && field) return `${name}: ${labels[field] ?? field}`;
@@ -93,8 +96,8 @@ const seconds = (v:number|null|undefined) => v == null ? 'No medido' : `${readin
 function comparability(row:Row) {
   if (row.comparison_status==='controlled') return row.is_baseline?'Referencia secuencial · Controlada':'Controlada';
   if (row.comparison_status==='indicative') {
-    const missing = row.infrastructure_gaps.map(label).join(', ') || 'identidad de la infraestructura';
-    return `${row.is_baseline?'Referencia secuencial · ':''}Orientativa. Sin verificar: ${missing}.`;
+    const gaps = row.infrastructure_gaps.filter(x=>x!=='different_partition_policy').map(label).join(', ');
+    return `${row.is_baseline?'Referencia secuencial · ':''}Orientativa. ${row.infrastructure_gaps.includes('different_partition_policy')?'Distinta política de partición. ':''}${gaps?`Sin verificar: ${gaps}.`:''}`;
   }
   if (row.comparison_reason==='different_work') return `Escenarios incompatibles: ${row.work_differences.map(label).join(', ')}.`;
   if (row.comparison_reason==='different_infrastructure') return `Infraestructura incompatible: ${row.environment_differences.map(label).join(', ')}.`;
@@ -138,6 +141,8 @@ export function PerformanceComparison({sim}: {sim:Simulation}) {
   const current = response?.key===key ? response : undefined;
   const rows = current?.data?.rows ?? [];
   const work = current?.data?.scenario;
+  const urban = work?.urban_input as {effective_dt_s?:number;substeps?:number}|undefined;
+  const requested = (work?.urban as {max_dt_s?:number}|undefined)?.max_dt_s ?? work?.dt_s;
   const named = (r:Run) => sim.history.find(x=>x.id===r.id) ?? r;
   const displayRows = rows.map(r=>({...r,run:named(r.run)}));
   return <section className="map-card performance"><h2>Comparación de rendimiento</h2>
@@ -149,7 +154,7 @@ export function PerformanceComparison({sim}: {sim:Simulation}) {
       {sim.history.length ? sim.history.map(r=><label key={r.id}><input type="checkbox" checked={r.id===base || ids.includes(r.id)} disabled={r.id===base}
         onChange={e=>setSelected(all=>e.target.checked?[...all,r.id]:all.filter(i=>i!==r.id))}/> {runTitle(r)} · {r.scenario.ranks}×{r.scenario.threads}</label>) : <p>No hay resultados guardados.</p>}
     </fieldset>
-    {work && <p><strong>Escenario de referencia:</strong> {work.domain}, {work.grid.rows} × {work.grid.cols} a {work.grid.cell_m} m · {regionNames[work.rain_region]} · {work.rain_mm_h} mm/h durante {work.rain_minutes} min · {work.total_minutes} min en {work.steps} pasos · {work.drainage_capacity == null?'sin drenaje':'con drenaje'}.</p>}
+    {work && <p><strong>Escenario de referencia:</strong> {urban?'Vial':'Territorial'} · {work.intervention==='stormwater' || work.stormwater_identity?'Alcantarillado pluvial urbano':work.drainage_capacity!=null?'Drenaje territorial':'Sin intervención'} · {work.domain}, {work.grid.rows} × {work.grid.cols} a {work.grid.cell_m} m · {regionNames[work.rain_region]} · {work.rain_mm_h} mm/h durante {work.rain_minutes} min · {number(work.total_minutes,4)} min · Paso solicitado: {reading(requested,6)} s · Paso efectivo nominal: {reading(urban?.effective_dt_s ?? (!urban ? work.dt_s : undefined),6)} s · {urban?.substeps ?? work.steps} {urban ? urban.substeps===1?'subpaso':'subpasos' : work.steps===1?'paso':'pasos'} · Perfil: {String(work.profile ?? 'No disponible')}.</p>}
     {current?.error && <p className="form-error" role="alert">{current.error}</p>}
     {(base || !!ids.length) && !current && <p role="status">Consultando las mediciones…</p>}
     {!!rows.length && <>
@@ -157,15 +162,17 @@ export function PerformanceComparison({sim}: {sim:Simulation}) {
       <div className="table-scroll"><table><thead><tr>{['Resultado','Modalidad','Ranks','Hilos por rank','Recursos efectivos','Tiempo (s)','Speedup','Eficiencia (%)','Reducción (%)','Comparabilidad'].map(h=><th key={h} scope="col">{h}</th>)}</tr></thead><tbody>
         {displayRows.map(r=><tr key={r.run.id}><th scope="row">{runTitle(r.run)}</th><td>{modeName(r.run.scenario.mode)}</td><td>{r.ranks.length}</td><td>{[...new Set(r.ranks.map(x=>x.threads))].join(', ')}</td>
           <td>{reading(r.performance?.resources)}</td><td>{reading(r.time_s,6)}</td><td>{reading(r.relative?.speedup,4)}</td><td>{reading(r.relative?.efficiency_pct,2)}</td>
-          <td>{reading(r.relative?.reduction_pct,2)}{(r.relative?.reduction_pct ?? 0)<0 && ' (aumento)'}</td><td>{comparability(r)}</td></tr>)}
+          <td>{r.relative ? rankMetric(r.relative.reduction_pct,true,2) : '—'}{(r.relative?.reduction_pct ?? 0)<0 && ' (aumento)'}</td><td>{comparability(r)}</td></tr>)}
       </tbody></table></div>
       <div className="perf-charts"><Bars title={metric==='kernel_s'?'Tiempos del núcleo computacional':'Tiempos del total instrumentado del motor'} rows={displayRows} value={r=>r.time_s} unit="s"/><Bars title="Speedup" rows={displayRows} value={r=>r.relative?.speedup} unit="×" relative/><Bars title="Eficiencia" rows={displayRows} value={r=>r.relative?.efficiency_pct} unit="%" relative/></div>
       <details><summary>Mediciones y entorno por ejecución</summary>{displayRows.map(r=><details key={r.run.id}><summary>{runTitle(r.run)}</summary>
         <p>FastAPI: {seconds(r.run.application_s)} · P solicitados: {r.run.scenario.ranks*r.run.scenario.threads} · Sobresuscripción: {r.performance ? r.performance.oversubscribed?'Sí':'No':'No registrada'}.</p>
-        <p>Compilación: {r.performance?.build.compiler || 'No registrada'} {r.performance?.build.flags && `· ${r.performance.build.flags}`}.</p>
+        <p>Compilación: {r.performance?.build.compiler || 'No registrada'} {r.performance?.build.flags && `· ${r.performance.build.flags}`} {r.performance?.build.variant_flags}.</p>
+        <p>Fuente: <code>{r.performance?.build.source ?? 'No disponible'}</code>. Desglose: {r.performance?.breakdown_scope ?? 'Histórico'}.</p>
+        {r.performance?.experiment && <details><summary>Política experimental y fuentes</summary><pre>{JSON.stringify({experiment:r.performance.experiment,scientific_files:r.performance.scientific_files},null,2)}</pre></details>}
         <p title={r.performance?.scenario_hash ?? ''}>ID del escenario: {r.performance?.scenario_hash?.slice(0,12) ?? 'No registrado'}. Tráfico MPI en bytes: No medido.</p>
         {r.performance?.environment && <details><summary>Entorno registrado</summary><dl className="sample">{Object.entries(r.performance.environment).map(([k,v])=><div key={k}><dt>{label(k)}</dt><dd>{v==null?'No registrado':typeof v==='object'?JSON.stringify(v):String(v)}</dd></div>)}</dl></details>}
-        <ul>{r.ranks.map(rank=><li key={rank.rank}>Rank {rank.rank}, {rank.host}: afinidad {rank.affinity?.join(', ') || 'no registrada'}; RSS pico del proceso {rank.rss_kib==null?'No medido':bytes(rank.rss_kib*1024)}; halos {seconds(rank.halo_s)}; consolidación {seconds(rank.gather_s)}; escritura y estadísticas {seconds(rank.write_s)}.{rank.road_controls!=null&&` ${rank.cells} celdas, ${rank.road_controls} controles viales, ${rank.directed_arcs} conexiones dirigidas, ${rank.cross_rank_arcs} contactos de frontera por rank.`}</li>)}</ul>
+        <ul>{r.ranks.map(rank=><li key={rank.rank}>Rank {rank.rank} ({rank.rank===0?'principal':'participante'}), {rank.host}: afinidad {rank.affinity?.join(', ') || 'no registrada'}; RSS pico individual {rankMetric(rank.rss_kib,true,0)}{rank.rss_kib!=null?' KiB':''}; reunión {seconds(rank.gather_s)}; escritura y estadísticas {seconds(rank.write_s)}.{rank.road_controls!=null&&` ${rank.cells} celdas, ${rank.road_controls} controles viales, ${rank.directed_arcs} arcos dirigidos, ${rank.cross_rank_arcs} posiciones de intercambio en frontera.`}</li>)}</ul>
       </details>)}</details>
     </>}
     <details className="balance"><summary>Cómo se miden los tiempos y la eficiencia</summary>

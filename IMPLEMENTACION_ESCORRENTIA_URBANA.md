@@ -1,5 +1,7 @@
 # Escorrentía urbana: implementación y comprobaciones
 
+Este informe conserva las pruebas de incorporación del modo vial. La [campaña final en Compose](DESPLIEGUE_FINAL.md) sustituye los pendientes de validación en contenedores descritos aquí. Para una instalación nueva, use la [guía de datos](docs/datos.md#calles-urbanas-y-alcantarillado).
+
 ## Uso y archivos
 
 En **Diagnóstico territorial**, activa **Red vial urbana**. En **Simulación de inundaciones**, selecciona **Calles urbanas**. La región de lluvia se elige por separado. El modelo territorial ofrece **Exposición vial sobre ráster**, una profundidad territorial ponderada por longitud de eje, sin simulación de transferencias viales. La evaluación de drenaje usa referencias territoriales.

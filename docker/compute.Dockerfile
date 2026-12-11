@@ -26,6 +26,8 @@ WORKDIR /opt/chaco
 COPY --from=build /opt/venv /opt/venv
 COPY --from=build /src/engine/build/simulate* /opt/chaco/engine/build/
 COPY --from=build /src/engine/build/mpi-smoke /opt/chaco/engine/build/
+COPY --from=build /src/engine/src/simulate.cpp /opt/chaco/engine/src/
+COPY --from=build /src/engine/include/ /opt/chaco/engine/include/
 COPY --from=build /versions.txt /opt/chaco/versions.txt
 COPY backend/ ./backend/
 COPY scripts/ ./scripts/

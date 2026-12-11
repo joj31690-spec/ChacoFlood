@@ -115,3 +115,19 @@ select:focus-visible,summary:focus-visible{outline:3px solid #167b75;outline-off
   .map-sticky .result-map .map,.map-sticky .result-map .map-empty { height: clamp(200px, calc(100dvh - 310px), 690px); min-height: 0; }
 }
 @media (max-width: 760px) { .map-column { grid-row: 1; } }
+.storm-panel h3 { font-size: 1rem; margin: 1.05rem 0 .45rem; }
+.storm-panel details { margin-block: .7rem; }
+.storm-panel summary { cursor: pointer; font-weight: 600; }
+.storm-panel .storm-actions { display:flex; flex-wrap:wrap; gap:.4rem; margin:.65rem 0; }
+.storm-panel .storm-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(8rem,1fr)); gap:.25rem .55rem; }
+.storm-panel .storm-options { display:grid; gap:.35rem; }
+.storm-panel .storm-options button, .storm-panel .storm-snap { text-align:left; }
+.storm-panel .storm-snap { display:block; margin:.3rem 0; width:100%; }
+.storm-panel button[aria-pressed="true"] { border-color:#77426d; background:#f2e9f0; color:#55304d; }
+.storm-panel .storm-row { display:flex; justify-content:space-between; align-items:center; gap:.4rem; margin:.35rem 0; }
+.storm-panel .storm-row small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.storm-profile { margin:.85rem 0; padding:.7rem; border:1px solid #ccd6db; border-inline-start:3px solid #77426d; border-radius:5px; background:#f8fafb; }
+.storm-profile figcaption { font-weight:700; }
+.storm-profile svg { width:100%; display:block; margin:.4rem 0; }
+.storm-profile svg text { font-size:10px; fill:#36566b; }
+.storm-profile p { margin:.5rem 0 0; }

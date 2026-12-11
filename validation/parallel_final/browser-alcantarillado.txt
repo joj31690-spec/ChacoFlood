@@ -1,0 +1,110 @@
+Diagnóstico territorial
+Simulación de inundaciones
+Evaluación de drenaje
+Procesamiento
+
+Yacuiba · Tarija, Bolivia
+
+Procesamiento
+
+Consulta cómo se repartió el dominio y qué calculó cada proceso.
+
+Recursos para la próxima ejecución
+Modalidad de procesamiento
+Secuencial
+OpenMP
+OpenMPI
+Híbrida
+
+1 ranks × 1 hilos por rank = 1 hilos de cálculo.
+
+Entorno nativo local. Master: 4 CPU lógicas; 4 visibles por afinidad. Presupuesto: 4 hilos totales, hasta 4 ranks y 4 hilos por rank.
+
+Recursos y modalidades
+Estimar almacenamiento
+Ejecutar simulación
+
+Usa el escenario configurado en Simulación de inundaciones.
+
+Hay cambios pendientes de ejecutar.
+
+Simulación terminada.
+
+Resultados guardados
+Prueba drainage mpi
+Prueba drainage openmp
+Calles urbanas · Prueba stormwater openmp
+Prueba drainage hybrid
+Calles urbanas · Prueba stormwater mpi
+Prueba drainage sequential
+Calles urbanas · Prueba stormwater hybrid
+Calles urbanas · Prueba stormwater sequential
+
+Resultado seleccionado: Calles urbanas · Prueba stormwater hybrid
+Ejecutado en Híbrida
+
+Gestionar resultados
+Reproducir un resultado
+Procesos del resultado seleccionado
+
+Híbrida · 2 procesos · 3 × 2 celdas · 0 min simulados
+
+Entorno nativo local.
+
+Proceso	Host	Fila inicial	Bloque	Celdas	Controles viales	Hilos	Pasos/subpasos	Cálculo (s)	Comunicación (s)	Superficial entre ranks (m³)	Infraestructura entre ranks (m³)
+Master
+Rank 0
+	ubuntu22	0	2 × 2	4	1	2	1	0,0025	0,0141	0	0,2
+Worker 1
+Rank 1
+	ubuntu22	2	1 × 2	2	0	2	1	0,0153	0,0013	0	0
+Qué significa cada columna
+Tiempos por fase
+
+Simulación terminada. Profundidad máxima: 0,01 m.
+
+Balance de masa del dominio
+Comparación de rendimiento
+
+Selecciona ejecuciones guardadas con el mismo trabajo y alcance temporal. Una comparación controlada requiere verificar la infraestructura experimental: el equipo, los nodos disponibles, sus límites, los motores y sus bibliotecas. Los ranks, hilos y nodos utilizados en cada ejecución pueden variar.
+
+Referencia secuencial
+Sin referencia
+Prueba drainage sequential
+Calles urbanas · Prueba stormwater sequential
+Alcance del tiempo
+Núcleo computacional
+Total instrumentado del motor
+Ejecuciones comparadas
+ Prueba drainage mpi · 3×1
+ Prueba drainage openmp · 1×2
+ Calles urbanas · Prueba stormwater openmp · 1×2
+ Prueba drainage hybrid · 2×2
+ Calles urbanas · Prueba stormwater mpi · 3×1
+ Prueba drainage sequential · 1×1
+ Calles urbanas · Prueba stormwater hybrid · 2×2
+ Calles urbanas · Prueba stormwater sequential · 1×1
+
+Escenario de referencia: Vial · Alcantarillado pluvial urbano · yacuiba, 3 × 2 a 30 m · Todo el dominio · 60 mm/h durante 0 min · 0.004166666666666667 min · Paso solicitado: 15 s · Paso efectivo nominal: 15 s · 1 subpasos · Perfil: custom.
+
+Resultado	Modalidad	Ranks	Hilos por rank	Recursos efectivos	Tiempo (s)	Speedup	Eficiencia (%)	Reducción (%)	Comparabilidad
+Calles urbanas · Prueba stormwater sequential	Secuencial	1	1	1	0,000002	1	100	0	Referencia secuencial · Controlada
+Calles urbanas · Prueba stormwater hybrid	Híbrida	2	2	4	0,016652	0,0001	0	-738.668,18 (aumento)	Controlada
+Tiempos del núcleo computacional
+Prueba stormwater sequential
+0,000002 s
+Prueba stormwater hybrid
+0,016652 s
+Speedup
+Prueba stormwater sequential
+1 ×
+Prueba stormwater hybrid
+0,000135 ×
+Eficiencia
+Prueba stormwater sequential
+100 %
+Prueba stormwater hybrid
+0,003384 %
+Mediciones y entorno por ejecución
+Cómo se miden los tiempos y la eficiencia
+Uso académico y exploratorio. Los datos de terreno no constituyen una predicción de inundaciones.

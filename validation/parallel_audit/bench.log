@@ -1,0 +1,38 @@
+terrain-1-seq-uniform-0
+terrain-1-omp-uniform-0
+terrain-1-mpi-uniform-0
+terrain-1-hybrid-uniform-0
+terrain-2-seq-uniform-0
+terrain-2-omp-uniform-0
+terrain-2-mpi-uniform-0
+terrain-2-hybrid-uniform-0
+terrain-3-seq-uniform-0
+terrain-3-omp-uniform-0
+terrain-3-mpi-uniform-0
+terrain-3-hybrid-uniform-0
+urban-1-seq-uniform-0
+urban-1-omp-uniform-0
+urban-1-mpi-uniform-0
+urban-1-hybrid-uniform-0
+urban-2-seq-uniform-0
+urban-2-omp-uniform-0
+urban-2-mpi-uniform-0
+urban-2-hybrid-uniform-0
+urban-3-seq-uniform-0
+urban-3-omp-uniform-0
+urban-3-mpi-uniform-0
+urban-3-hybrid-uniform-0
+urban-1-mpi-161,66,173-0
+urban-2-mpi-161,66,173-0
+urban-3-mpi-161,66,173-0
+urban-1-seq-uniform-1
+AUDIT 0 0.220977 3.83202e-06 0.284898 3.10301e-06 0.7286 1.0576e-05 0.00449163 1.6938e-05
+urban-1-omp-uniform-1
+AUDIT 0 0.369017 4.167e-06 0.405814 4.468e-06 1.05113 1.3104e-05 0.0186343 7.23598e-06
+urban-1-mpi-uniform-1
+AUDIT 1 0.149941 0.19948 0.254754 0.0975453 0.694426 5.519e-06 0.00861182 0.000841193
+AUDIT 2 0.193758 0.199198 0.256728 0.172163 0.571092 5.62999e-06 0.0054492 0.00642361
+AUDIT 0 0.16392 0.0289548 0.206871 0.110484 0.576428 6.839e-06 0.00253812 0.31654
+urban-1-hybrid-uniform-1
+AUDIT 0 0.63852 0.711573 0.634071 0.25657 1.24132 7.057e-06 0.00931946 0.305525
+AUDIT 1 0.353076 1.60535 0.492421 0.42381 0.903974 8.734e-06 0.0169343 0.000996957

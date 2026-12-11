@@ -1,0 +1,2 @@
+# Keep the exact bytes of the generated CSV evidence, including CRLF.
+/validation/stormwater_drainage/receptor_inventory.csv -text whitespace=cr-at-eol

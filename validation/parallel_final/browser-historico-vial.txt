@@ -1,0 +1,37 @@
+Comparación de rendimiento
+
+Selecciona ejecuciones guardadas con el mismo trabajo y alcance temporal. Una comparación controlada requiere verificar la infraestructura experimental: el equipo, los nodos disponibles, sus límites, los motores y sus bibliotecas. Los ranks, hilos y nodos utilizados en cada ejecución pueden variar.
+
+Referencia secuencial
+Sin referencia
+Calles urbanas · Secuencial · Área urbana · 60 mm/h · 0021a7
+Secuencial · Área urbana · 60 mm/h · d627b6
+Alcance del tiempo
+Núcleo computacional
+Total instrumentado del motor
+Ejecuciones comparadas
+ Calles urbanas · OpenMPI · Área urbana · 60 mm/h · 5f0c3b · 3×1
+ Calles urbanas · OpenMP · Área urbana · 60 mm/h · 81e55c · 1×2
+ Calles urbanas · Secuencial · Área urbana · 60 mm/h · 0021a7 · 1×1
+ OpenMPI · Área urbana · 60 mm/h · 8cdd44 · 3×1
+ OpenMP · Área urbana · 60 mm/h · 099286 · 1×2
+ Secuencial · Área urbana · 60 mm/h · d627b6 · 1×1
+
+Escenario de referencia: Vial · Sin intervención · yacuiba, 1226 × 1452 a 30 m · Área urbana · 60 mm/h durante 10 min · 30 min · Paso solicitado: 15 s · Paso efectivo nominal: 0,97629 s · 1845 subpasos · Perfil: complete.
+
+Resultado	Modalidad	Ranks	Hilos por rank	Recursos efectivos	Tiempo (s)	Speedup	Eficiencia (%)	Reducción (%)	Comparabilidad
+Calles urbanas · Secuencial · Área urbana · 60 mm/h · 0021a7	Secuencial	1	1	1	245,759685	1	100	0	Referencia secuencial · Controlada
+Calles urbanas · OpenMPI · Área urbana · 60 mm/h · 5f0c3b	OpenMPI	3	1	3	232,026171	—	—	—	Escenarios incompatibles: Versión del motor y modelo.
+Tiempos del núcleo computacional
+Secuencial 1×1 · 0021a7
+245,759685 s
+OpenMPI 3×1 · 5f0c3b
+232,026171 s
+Speedup
+Secuencial 1×1 · 0021a7
+1 ×
+Eficiencia
+Secuencial 1×1 · 0021a7
+100 %
+Mediciones y entorno por ejecución
+Cómo se miden los tiempos y la eficiencia

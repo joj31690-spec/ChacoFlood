@@ -8,6 +8,7 @@ import { currents } from './currents';
 import type { Density, Speed } from './currents';
 import { FlowLegend } from './flow-legend';
 import { DrainComparison, DrainConfiguration, DrainViews, useDrainage } from './drainage';
+import { StormwaterMap, StormwaterPanel, StormwaterResults, useStormwater } from './stormwater';
 import type { TargetBounds } from './drainage';
 import { ResultManager } from './results';
 import { StreetLayer } from './urban';
@@ -52,13 +53,17 @@ function App() {
   const [tab, setTab] = useState<Tab>('terrain');
   const allRuns = useSimulation();
   const drain = useDrainage(allRuns);
-  const isDrain = tab === 'drainage';
-  const isFlood = tab === 'flood' || isDrain;
-  const sim = isDrain ? {...allRuns, result:drain.displayResult, viewed:drain.displayRun, resultError:drain.displayError ?? ''} : allRuns;
+  const [drainType,setDrainType]=useState<'urban'|'territorial'>('urban');
+  const isStorm = tab==='drainage' && drainType==='urban';
+  const isDrain = tab==='drainage' && drainType==='territorial';
+  const storm = useStormwater(allRuns,isStorm);
+  const isFlood = tab === 'flood' || isDrain || isStorm;
+  const sim = isDrain ? {...allRuns, result:drain.displayResult, viewed:drain.displayRun, resultError:drain.displayError ?? ''} :
+    isStorm ? {...allRuns,result:storm.result,viewed:storm.displayRun,resultError:''}:allRuns;
   const [drainAoi,setDrainAoi] = useState(true);
   const difference = isDrain && drain.difference;
   const [rainPreview,setShowRegion] = useState(false);
-  const showRegion = !isDrain && rainPreview;
+  const showRegion = tab==='flood' && rainPreview;
   const [timeChoice, setTimeChoice] = useState<{id:string; index:number}>();
   const [playingRun, setPlayingRun] = useState<string>();
   const [imageStatus, setImageStatus] = useState<{key: string; loaded: boolean}>();
@@ -103,20 +108,22 @@ function App() {
   const layerPath = resultLayer === 'depth' ? frameUrl : `/api/simulations/${simId}/layers/${resultLayer}/${eventLayer ? last : frameIndex}`;
   const imageKey = difference && drain.alternative
     ? sameDepthTime ? `/api/simulations/${drain.alternative.id}/differences/${drain.kind}/${drain.kind === 'depth' ? frameIndex : 0}.png?cutoff=${drain.cutoff}` : ''
+    : isStorm && storm.view==='residual' && storm.alternative ? `/api/simulations/${storm.alternative.id}/differences/peak/0.png?cutoff=.01`
     : simId ? `${layerPath}.png?v=2` : '';
-  const urbanResult = !isDrain && tab==='flood' && sim.result?.urban;
-  const images = !!difference || sim.result?.analysis?.images !== false && (urbanResult ? residual : showMain);
-  const streetFrame = tab==='flood' && !showRegion && simId && (urbanResult || exposure)
+  const stormDiff=isStorm&&['depth','peak','duration','residual'].includes(storm.view);
+  const urbanResult = (tab==='flood'||isStorm) && sim.result?.urban;
+  const images = !!difference || isStorm&&storm.view==='residual' || !stormDiff&&sim.result?.analysis?.images !== false && (urbanResult ? residual : showMain);
+  const streetFrame = (tab==='flood'||isStorm) && !(isStorm&&storm.role) && !stormDiff && !showRegion && simId && (urbanResult || exposure)
     ? `/api/simulations/${simId}/urban/frames/${frameIndex}` : undefined;
   const streetActive = tab==='terrain'?streetNetwork:!!streetFrame;
-  const streetGeometry = tab==='flood' && streetFrame
+  const streetGeometry = (tab==='flood'||isStorm) && streetFrame
     ? `/api/simulations/${simId}/urban/geometry` : '/api/simulations/urban/network';
   const start = sim.result?.frames[frameIndex-1]?.time_s ?? 0;
   const hasInterval = !!frame && frame.time_s>start;
   const urbanMissing = !!streetFrame && urbanCurrents?.url===streetFrame && !urbanCurrents.available;
   const flowAvailable = !!sim.result?.analysis?.vectors && (!urbanResult || !urbanMissing);
   const intensityAvailable = flowAvailable && (!!urbanResult || sim.result?.analysis?.images!==false);
-  const canShowFlow = isFlood && !difference && !showRegion;
+  const canShowFlow = isFlood && !difference && !stormDiff && !showRegion;
   const motion = animate && !reducedMotion;
   const direction = {arrows:showCurrents,animate:motion,density,speed};
   const currentsKey = canShowFlow && !urbanResult && flowAvailable && hasInterval && (showCurrents || motion) ? `${frameUrl}:${flowThreshold}:${density}` : '';
@@ -132,19 +139,25 @@ function App() {
   const drawClick = useRef<(p:L.LatLng)=>void>(undefined);
   const [zoneDrawing,setZoneDrawing] = useState<string>();
   const [zoneError,setZoneError] = useState('');
-  const selectingZone = !!zoneDrawing && zoneDrawing===drain.reference?.id && isDrain && drain.automatic;
+  const selectingZone = !!zoneDrawing && (isStorm&&zoneDrawing===storm.reference?.id || isDrain&&zoneDrawing===drain.reference?.id&&drain.automatic);
   const blockMapClick = useRef(false);
   const selectingRef = useRef(false);
   selectingRef.current = selectingZone;
-  drawClick.current = isDrain && drain.drawing ? p => drain.add(p.wrap().lng,p.lat) : undefined;
+  drawClick.current = isDrain && drain.drawing ? p => drain.add(p.wrap().lng,p.lat) :
+    isStorm&&storm.role ? p=>void storm.snap([p.wrap().lng,p.lat]) : undefined;
   const draftGeometry = drain.validated?.data;
   const drawnGeometry = draftGeometry ?? drain.plannedGeometry ?? (!drain.vertices.length && !drain.drawing ? drain.alternative?.drainage : undefined);
   const route = drain.vertices.length ? drain.vertices : drawnGeometry?.vertices;
   function cancelZone() { setZoneDrawing(undefined);setZoneError(''); }
   function setZone(bounds?:TargetBounds) {
     cancelZone();
-    drain.setTargetBounds(bounds);
-    drain.setPlannedGeometry(undefined);
+    if(isStorm){storm.resetPlan();storm.setStreets([]);storm.setBounds(bounds);}
+    else {drain.setTargetBounds(bounds);drain.setPlannedGeometry(undefined);}
+  }
+  function drawStormZone() {
+    if(!storm.reference||!container.current)return;
+    storm.setRole(undefined);setZoneError('');setPlayingRun(undefined);setZoneDrawing(storm.reference.id);
+    container.current.scrollIntoView({block:'nearest'});container.current.focus({preventScroll:true});
   }
   const zone = {
     drawing:selectingZone,error:zoneError,cancel:cancelZone,clear:()=>setZone(),
@@ -241,7 +254,7 @@ function App() {
       window.removeEventListener('keydown',escape,true);window.removeEventListener('blur',cancel);
       reset();handlers.forEach(handler=>handler.enable());
     };
-  },[terrain,selectingZone]);
+  },[terrain,selectingZone,isStorm]);
   const region = sim.scenario?.rain_region;
   const regionDomain = sim.scenario?.domain;
 
@@ -417,7 +430,7 @@ function App() {
     const map = mapRef.current;
     const clear = () => {displayedImage.current?.layer.remove();displayedImage.current=undefined;};
     if (!map || !isFlood || !sim.result || !imageKey || showRegion || (!images && !difference)) {clear();return;}
-    const group = `${tab}:${simId}:${difference ? `diff:${drain.kind}:${drain.cutoff}` : resultLayer}:${pixelated}`;
+    const group = `${tab}:${simId}:${difference ? `diff:${drain.kind}:${drain.cutoff}` : isStorm&&stormDiff?storm.view:resultLayer}:${pixelated}`;
     if (displayedImage.current?.group !== group) clear();
     const [l,b,r,t] = sim.result.bounds;
     const overlay = L.imageOverlay(imageKey, [[b,l],[t,r]], {pane:'depth', alt:difference?'Mapa de diferencias':layerNames[resultLayer], interactive:false, className:pixelated?'cell-pixels':''});
@@ -531,20 +544,24 @@ function App() {
       <nav className="views" aria-label="Secciones de ChacoFlood">{(Object.keys(tabs) as Tab[]).map(key =>
         <button key={key} type="button" aria-current={tab === key ? 'page' : undefined} onClick={() => navigate(key)}>{tabs[key]}</button>)}</nav>
       <div className="intro"><p className="place-label"><MapPinned size={15} aria-hidden /> Yacuiba · Tarija, Bolivia</p>
-        <h1>{tabs[tab]}</h1><p className="subtitle">{tab === 'terrain' ? 'Explora el relieve de Yacuiba y su entorno transfronterizo.' : isDrain ? 'Traza una transferencia hipotética y compara dónde baja el agua y dónde vuelve a acumularse.' : isFlood
+         <h1>{tabs[tab]}</h1><p className="subtitle">{tab === 'terrain' ? 'Explora el relieve de Yacuiba y su entorno transfronterizo.' : tab==='drainage' ? 'Traza una transferencia hipotética y compara dónde baja el agua y dónde vuelve a acumularse.' : isFlood
           ? 'Lluvia hipotética sobre terreno real. El modelo explora la escorrentía y no está calibrado para predecir eventos en Yacuiba.'
           : 'Consulta cómo se repartió el dominio y qué calculó cada proceso.'}</p></div>
       {tab === 'processing' && <Processing sim={sim} />}
       <div className="workspace" style={tab === 'processing' ? {display:'none'} : undefined}>
         <aside aria-label={isFlood ? 'Escenario y controles del mapa' : 'Controles y datos del terreno'}>
-           {tab==='flood' && <ScenarioForm sim={sim} onProcessing={configureProcessing} />}
-           <DrainConfiguration d={drain} sim={allRuns} zone={zone} onProcessing={configureProcessing} active={isDrain} />
+            {tab==='flood' && <ScenarioForm sim={sim} onProcessing={configureProcessing} />}
+            {tab==='drainage'&&<section><label className="field">Tipo de intervención<select value={drainType} onChange={e=>{setDrainType(e.target.value as typeof drainType);cancelZone();setPlayingRun(undefined);}}>
+              <option value="urban">Alcantarillado pluvial urbano</option><option value="territorial">Drenaje territorial</option></select></label></section>}
+            {isStorm&&<StormwaterPanel s={storm} sim={allRuns} map={mapRef} onProcessing={configureProcessing} drawZone={drawStormZone}/>}
+            {isDrain&&drain.automatic&&<p className="muted">El área de interés predeterminada de Yacuiba es binacional. El drenaje territorial no aplica una restricción internacional; revisa la extensión de la zona y los recorridos antes de evaluar.</p>}
+            <DrainConfiguration d={drain} sim={allRuns} zone={zone} onProcessing={configureProcessing} active={isDrain} />
            {isFlood ? <><section><h2><Layers2 size={16} aria-hidden /> Capas de resultados</h2>
-             {isDrain ? <DrainViews d={drain} /> : <><RunPicker sim={sim} />
+              {isDrain ? <DrainViews d={drain} /> : <>{!isStorm&&<RunPicker sim={sim} />}
              {sim.result && (urbanResult?<label className="base"><input type="checkbox" checked={residual} disabled={sim.result.analysis?.images===false} onChange={e=>setResidual(e.target.checked)}/> Mostrar terreno y almacenamiento residual</label>:<label className="base"><input type="checkbox" checked={exposure} onChange={e=>setExposure(e.target.checked)}/> Exposición vial sobre ráster</label>)}
-            <label className="base"><input type="checkbox" checked={showRegion} disabled={!region} onChange={e => {setShowRegion(e.target.checked);setPlayingRun(undefined);}} /> Ver región de lluvia configurada</label></>}
+             {!isStorm&&<label className="base"><input type="checkbox" checked={showRegion} disabled={!region} onChange={e => {setShowRegion(e.target.checked);setPlayingRun(undefined);}} /> Ver región de lluvia configurada</label>}</>}
             {sim.resultError && <p className="form-error" role="alert">{sim.resultError}</p>}
-            {sim.result && !difference ? <>
+             {sim.result && !difference && !stormDiff ? <>
                <h3 className="water-heading">Representación del agua</h3>
                <label className="field">Capa principal<select value={resultLayer} disabled={showRegion || sim.result.analysis?.images===false || !!urbanResult&&!residual} onChange={e => setResultChoice(e.target.value as ResultLayer)}>
                 {(Object.keys(layerNames) as ResultLayer[]).map(k => <option key={k} value={k} disabled={k !== 'depth' && !sim.result?.layers?.[k]}>{layerNames[k]}{k !== 'depth' && !sim.result?.layers?.[k] ? ' (no disponible)' : ''}</option>)}
@@ -583,7 +600,7 @@ function App() {
                </>}
                <h3 className="water-heading">Capas complementarias</h3>
               <label className="base"><input type="checkbox" checked={pixelated} onChange={e => setPixelated(e.target.checked)} /> Mostrar celdas sin suavizado</label>
-            </> : !showRegion && !difference && <p className="muted">Selecciona o ejecuta una simulación para ver resultados.</p>}
+             </> : !showRegion && !difference && !stormDiff && <p className="muted">Selecciona o ejecuta una simulación para ver resultados.</p>}
              <label className="base"><input type="checkbox" checked={relief} onChange={e => setRelief(e.target.checked)} /> Mostrar relieve</label>
             {baseToggle}</section></> : <section><h2><Layers2 size={16} aria-hidden /> Capas del terreno</h2>
             <label className="field">Capa de terreno<select value={layer} disabled={!terrain} onChange={e => setLayer(e.target.value as Layer)}>
@@ -604,7 +621,8 @@ function App() {
              exposure={tab==='flood'&&!urbanResult&&exposure} depth={showMain} direction={direction} threshold={flowThreshold}
              intensity={!!urbanResult&&canShowFlow&&showIntensity&&intensityAvailable}
              options={sim.viewed?.scenario.urban??undefined} summary={urbanResult||undefined} index={frameIndex}
-             interval={urbanResult&&frame?[start,frame.time_s]:undefined} onReady={setStreetReady} onCurrents={setUrbanCurrents}/>
+              interval={urbanResult&&frame?[start,frame.time_s]:undefined} onReady={setStreetReady} onCurrents={setUrbanCurrents}/>
+           <StormwaterMap s={storm} map={mapRef} active={isStorm} ready={!!terrain}/>
           <section aria-live="polite"><h2><Crosshair size={16} aria-hidden /> Consulta de punto</h2>
              {difference && <p className="muted">{sameDepthTime?'La consulta muestra valores de la intervención.':'Diferencia de profundidad no disponible: los escenarios no guardaron el mismo instante.'}</p>}
             {isFlood && selected && flood ? <><dl className="sample"><div><dt>Profundidad del instante</dt><dd>{number(flood.depth_m,4)} m</dd></div>
@@ -640,15 +658,18 @@ function App() {
         <div className="map-column"><div className="map-rail"><section className="map-card map-sticky" aria-label={isFlood ? 'Mapa de resultados' : 'Mapa de diagnóstico territorial'}>
           <div className="map-toolbar"><span><ScanLine size={16} aria-hidden /> Dominio preliminar</span>{terrain &&
             <button type="button" onClick={() => domainRef.current && mapRef.current?.fitBounds(domainRef.current, { padding: [26,26] })}>Centrar dominio</button>}</div>
-           <div className={`map-frame${isFlood?' result-map':''}${selectingZone || (isDrain && drain.drawing)?' drawing-map':''}${selectingZone?' target-drawing':''}`}>
-            {terrain ? <div ref={container} className="map" tabIndex={0} aria-label={selectingZone?'Mapa de Yacuiba. Arrastra para dibujar la zona objetivo.':isDrain && drain.drawing?'Mapa de Yacuiba. Pulsa Enter para marcar el centro.':'Mapa de Yacuiba. Pulsa Enter para consultar el centro.'} />
+            <div className={`map-frame${isFlood?' result-map':''}${selectingZone || (isDrain && drain.drawing)||isStorm&&storm.role?' drawing-map':''}${selectingZone?' target-drawing':''}`}>
+             {terrain ? <div ref={container} className="map" tabIndex={0} aria-label={selectingZone?'Mapa de Yacuiba. Arrastra para dibujar la zona objetivo.':isDrain&&drain.drawing||isStorm&&storm.role?'Mapa de Yacuiba. Pulsa Enter para marcar el centro.':'Mapa de Yacuiba. Pulsa Enter para consultar el centro.'} />
               : <div className="map-empty" role={error ? 'alert' : 'status'}>{error || 'Cargando terreno…'}</div>}
               {(layerError || (isFlood && (imageFailed || intensityFailed || currentsError || (!isDrain && regionError))) || (osm && tileError)) && <p className="map-error" role="status">{layerError ? 'No se pudo cargar la capa local.' : isFlood && imageFailed ? 'No se pudo cargar la capa del resultado.' : intensityFailed ? 'No se pudo cargar la intensidad de este intervalo.' : isFlood && currentsError ? 'No se pudieron cargar las corrientes.' : !isDrain && regionError ? 'No se pudo cargar la máscara de lluvia.' : 'OpenStreetMap no está disponible. Puedes activar el relieve local.'}</p>}
              {selectingZone && <div className="target-instructions"><span>{zoneError || 'Arrastra con el botón izquierdo para dibujar la zona.'}</span><button type="button" className="quiet" onClick={cancelZone}>Cancelar (Esc)</button></div>}
           </div>
            <div className="map-key"><span><i /> Dominio de simulación</span><span><i className="dashed" /> Área de interés</span>
              {isDrain && drain.automatic && drain.targetBounds && <span><i className="target-key" /> Zona objetivo{drain.target?.error?' no válida':''}</span>}
-             {showAuthorized && <span><i className="authorized-key" /> Región autorizada</span>}
+              {showAuthorized && <span><i className="authorized-key" /> Región autorizada</span>}
+             {isStorm&&(storm.proposal||storm.alternative)&&<><span><i style={{borderTop:'3px dashed #77426d'}}/> Colector</span><span><i style={{borderTop:'3px dotted #b46113'}}/> Conector y receptor</span><span><i style={{borderTop:'3px solid #007872'}}/> Sumideros</span></>}
+             {stormDiff&&storm.view!=='residual'&&<span>Verde: reducción · Ocre: aumento · Umbral visual: {storm.view==='duration'?'10 s':'0,01 m'}</span>}
+             {stormDiff&&storm.view==='residual'&&<span>Diferencia residual de profundidad máxima · Umbral 0,01 m</span>}
             {isDrain && !!route?.length && <>
               <span><i style={{borderTop:'3px solid #007872'}} /> Captación</span>
               {(drawnGeometry?.conveyance_vertices?.length || drain.captureEnd!==null) ? <span><i className="drain-line" /> Conducción</span> : null}
@@ -656,7 +677,7 @@ function App() {
               <button className="quiet" type="button" onClick={()=>mapRef.current?.fitBounds(L.latLngBounds(route.map(toLatLon)),{padding:[36,36],maxZoom:17})}>Centrar trazado</button>
             </>}
             {terrain && <span className="map-area">{fmt(resultDomain ? resultDomain.grid.valid_cells*resultDomain.grid.cell_m**2/1e6 : terrain.grid.area_km2,1)} km²</span>}</div>
-          {isFlood && frame && clockId && simId && sim.result && sim.viewed && <>
+           {isFlood && !stormDiff && frame && clockId && simId && sim.result && sim.viewed && <>
             <div className="timeline">
               <button className="quiet" type="button" disabled={last === 0 || showRegion} onClick={() => {
                 if (!playing && frameIndex === last) setTimeChoice({id:clockId,index:0});
@@ -681,7 +702,7 @@ function App() {
            </>}
          </section></div>
          {isFlood && frame && sim.result && sim.viewed && <div className="map-card map-details">
-           {isDrain && drain.alternative ? <DrainComparison d={drain} frame={frameIndex} aoi={drainAoi} setAoi={setDrainAoi} /> : <Indicators frame={frame} result={sim.result} run={sim.viewed} aoi={isDrain?drainAoi:aoi} setAoi={isDrain?setDrainAoi:setAoi} />}
+            {isStorm&&sim.result.stormwater_assessment?<StormwaterResults result={sim.result}/>:isDrain && drain.alternative ? <DrainComparison d={drain} frame={frameIndex} aoi={drainAoi} setAoi={setDrainAoi} /> : <Indicators frame={frame} result={sim.result} run={sim.viewed} aoi={isDrain?drainAoi:aoi} setAoi={isDrain?setDrainAoi:setAoi} />}
          </div>}
          </div>
       </div>

@@ -1,0 +1,4 @@
+/chacoflood-master-1 sha256:f2a242907b8c87fc8a4adfbd64855251c115c5d84ff63be80d07cae39cfb599a healthy
+/chacoflood-worker1-1 sha256:f2a242907b8c87fc8a4adfbd64855251c115c5d84ff63be80d07cae39cfb599a healthy
+/chacoflood-worker2-1 sha256:f2a242907b8c87fc8a4adfbd64855251c115c5d84ff63be80d07cae39cfb599a healthy
+/chacoflood-frontend-1 sha256:4717833bac2017634c6dc98353902bd43683303e8e55724a6d7d756306e6ea14 healthy

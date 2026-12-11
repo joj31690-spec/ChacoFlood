@@ -1,0 +1,21 @@
+680f582a17c6218645db28331cf2ed7aa4074cf1551ca3799d8e8ba633a6fe73  engine/build/simulate
+1edc10a857dd4882f70ab4922ade219739de6de37cdc55779fd07eafacc915ef
+12.2.0
+-Iinclude -O2 -std=c++17 -Wall -Wextra -Wpedantic
+
+
+
+66c946fa7b0d45a19178532c40c484f3f3e030d59801252b77889c1189e7d692  engine/build/simulate-omp
+1edc10a857dd4882f70ab4922ade219739de6de37cdc55779fd07eafacc915ef
+12.2.0
+-Iinclude -O2 -std=c++17 -Wall -Wextra -Wpedantic
+-fopenmp
+201511
+
+7c1c74d3a8b14188acff5b5b80c335edb0f0c2f5de2ee058638b3bc8cd7286e5  engine/build/simulate-mpi
+1edc10a857dd4882f70ab4922ade219739de6de37cdc55779fd07eafacc915ef
+12.2.0
+-Iinclude -O2 -std=c++17 -Wall -Wextra -Wpedantic
+-DOMPI_SKIP_MPICXX -DCHACO_MPI -fopenmp
+201511
+4.1.4

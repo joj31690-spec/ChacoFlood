@@ -17,5 +17,6 @@
   "min_results_quota_bytes": 1048576,
   "max_results_quota_bytes": 68719476736,
   "disk_reserve_bytes": 2147483648,
-  "max_drainage_evaluations": 9
+  "max_drainage_evaluations": 9,
+  "max_stormwater_evaluations": 9
 }

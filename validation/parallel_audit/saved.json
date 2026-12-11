@@ -1,0 +1,4624 @@
+{
+  "runs": {
+    "d627b6": {
+      "id": "d627b66ca55d4a58801703ddad84b455",
+      "created_at": "2026-12-09T12:52:33.759899+00:00",
+      "application_s": 26.78463338399979,
+      "scenario": {
+        "profile": "complete",
+        "rain_mm_h": 60.0,
+        "rain_minutes": 10.0,
+        "total_minutes": 30.0,
+        "loss_pct": 20.0,
+        "initial_m": 0.0,
+        "k": 1.0,
+        "dt_s": 15.0,
+        "save_s": 120,
+        "boundary": "free",
+        "stage_m": 0.0,
+        "domain": "yacuiba",
+        "mode": "sequential",
+        "ranks": 1,
+        "threads": 1,
+        "rain_region": "urban",
+        "vectors": true,
+        "transit": true,
+        "temporal": true,
+        "sources": true,
+        "images": true
+      },
+      "grid": {
+        "crs": "EPSG:32720",
+        "affine": [
+          30.0,
+          0.0,
+          402840.0,
+          0.0,
+          -30.0,
+          7583700.0
+        ],
+        "rows": 1226,
+        "cols": 1452,
+        "cell_m": 30.0,
+        "valid_cells": 1780152,
+        "source": "https://opentopography.s3.sdsc.edu/raster/ANADEM/ANADEM_be/anadem_v1_compressed_COG.tif",
+        "terrain_dtype": "<f4",
+        "nodata": "NaN",
+        "depth_unit": "m",
+        "domain": "yacuiba",
+        "terrain_sha256": "cd09093c2992d8a4b5bece44f76e289d3c78fc80cc263561636f6e10f3f364b1"
+      },
+      "performance": {
+        "scope": "windows-max-v1",
+        "kernel_s": 21.326188025999727,
+        "engine_s": 24.282033991999924,
+        "resources": 1,
+        "requested": 1,
+        "oversubscribed": false,
+        "topology_verified": true,
+        "hosts": [
+          "master"
+        ],
+        "build": {
+          "source": "3148e62f864f39506b7c7364dcec452db18f825e0e55fccfb429761924fd91d4",
+          "compiler": "12.2.0",
+          "flags": "-Iinclude -O2 -std=c++17 -Wall -Wextra -Wpedantic"
+        },
+        "binary_sha256": "2055c1434fd2a2eeae355060ff9a16ddde7e57307e9a55432776b44ffac88445",
+        "work": {
+          "profile": "complete",
+          "rain_mm_h": 60.0,
+          "rain_minutes": 10.0,
+          "total_minutes": 30.0,
+          "loss_pct": 20.0,
+          "initial_m": 0.0,
+          "k": 1.0,
+          "dt_s": 15.0,
+          "save_s": 120,
+          "boundary": "free",
+          "domain": "yacuiba",
+          "rain_region": "urban",
+          "vectors": true,
+          "transit": true,
+          "temporal": true,
+          "sources": true,
+          "images": true,
+          "engine_source": "3148e62f864f39506b7c7364dcec452db18f825e0e55fccfb429761924fd91d4",
+          "grid": {
+            "rows": 1226,
+            "cols": 1452,
+            "cell_m": 30.0,
+            "affine": [
+              30.0,
+              0.0,
+              402840.0,
+              0.0,
+              -30.0,
+              7583700.0
+            ],
+            "crs": "EPSG:32720"
+          },
+          "terrain": "cd09093c2992d8a4b5bece44f76e289d3c78fc80cc263561636f6e10f3f364b1",
+          "rain_mask": "59578b7c22b4945b74017b7360ddc48ccdc9178a3e9088e78f75a967b3dc5ef3",
+          "aoi_mask": "3d58b62cf3e7ee3e17e2bf1fb578ae736092a7e092e9fbb1bee25391ded47f1c",
+          "aoi_ring": [
+            [
+              -63.735,
+              -22.068
+            ],
+            [
+              -63.625,
+              -22.068
+            ],
+            [
+              -63.625,
+              -21.947
+            ],
+            [
+              -63.735,
+              -21.947
+            ],
+            [
+              -63.735,
+              -22.068
+            ]
+          ],
+          "threshold_m": 0.05,
+          "steps": 120.0,
+          "frames_s": [
+            0.0,
+            120.0,
+            240.0,
+            360.0,
+            480.0,
+            600.0,
+            720.0,
+            840.0,
+            960.0,
+            1080.0,
+            1200.0,
+            1320.0,
+            1440.0,
+            1560.0,
+            1680.0,
+            1800.0
+          ],
+          "drainage_geometry": null,
+          "drainage_capacity": null,
+          "drainage_outlet": null,
+          "drainage_contract": null
+        },
+        "scenario_hash": "739a7eb5d1f86c63419492dd5ee25088e76511e28fc6b3b964a43573579b250a",
+        "deployment": "compose",
+        "nodes": [],
+        "placement_policy": "local-disjoint-ranks-v1",
+        "environment": {
+          "service_host": "master",
+          "kernel": "6.8.0-149-generic",
+          "machine": "x86_64",
+          "cpu_model": "Intel(R) Core(TM) i5-8265U CPU @ 1.60GHz",
+          "deployment": "compose",
+          "cpu_budget": 4,
+          "threading_environment": {},
+          "schema": "experiment-v1",
+          "nodes": {
+            "master": {
+              "slots": 1,
+              "logical_cpus": 4,
+              "node_cpus": 4,
+              "threads_limit": 4,
+              "affinity": [
+                0,
+                1,
+                2,
+                3
+              ],
+              "cpu_quota": null,
+              "memory_limit": null,
+              "memory_total": 8327426048,
+              "mpi_version": "mpirun (Open MPI) 4.1.4",
+              "boot_fingerprint": "72bfa780ca21202a33bc439725bf23ab3562d6199d92f0c1299534965600a723",
+              "machine": "x86_64",
+              "kernel": "6.8.0-149-generic",
+              "cpu_model": "Intel(R) Core(TM) i5-8265U CPU @ 1.60GHz",
+              "threading_environment": {},
+              "host": "master",
+              "runtime": {
+                "binary": "33d1c9565db5fc20fe283466c362b16f2d280136cdefcc2f0a7cce688c513cf4",
+                "libraries": {
+                  "libmpi.so.40": "daaa3633ea55e6fbf2e3752230cd1fd2748c80e8bf5b360a0ca04f1a2572341b",
+                  "libstdc++.so.6": "e7848e32af4932840ba775169041759a2a8dd5a008af360e5c55bce506eebcf4",
+                  "libgomp.so.1": "f9a9ad78a8dc39c0e90a265ffa551fae6c92a40f360889b44a7e141f9a2adfb1",
+                  "libgcc_s.so.1": "2bd1552c47799ef67e701e81d4383061fd76059868e446e63560f0dd0d5ec14e",
+                  "libc.so.6": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
+                  "libopen-rte.so.40": "3b5f67be87b72ac309cb5cfec997dc173de4e24ff23739381e9d5d9673f0f7fa",
+                  "libopen-pal.so.40": "a2a7dd7fc7172788ca65d3a88169e7416ccd6b8bebd80e9c0015ab9c03808f33",
+                  "libm.so.6": "7f2ca87f652f56b094462474b076749e90e689d0ecb9cb63c7679820b271b4e7",
+                  "libhwloc.so.15": "4b07a1f93d3d86d60fdee9f038066fd4d2d2249fd565d77bc1ef1d2939195f29",
+                  "ld-linux-x86-64.so.2": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4",
+                  "libz.so.1": "7e2a72b4c4b38c61e6962de6e3f4a5e9ae692e732c68deead10a7ce2135a7f68",
+                  "libevent_core-2.1.so.7": "62ef2b9108270573f45b92c84b59ab897e29b71e2c22b2e3e5dcef07fb141430",
+                  "libevent_pthreads-2.1.so.7": "c95938b0c65a45898d84f209b2967f4fee4ebbde64b3380f4f1f165d61fc09b1",
+                  "libudev.so.1": "66f0b3dc089f17f0d46c68a17a305cfe7905c03e30c4a1167dc41623f0679782"
+                }
+              }
+            },
+            "worker1": {
+              "slots": 1,
+              "logical_cpus": 4,
+              "node_cpus": 4,
+              "threads_limit": 4,
+              "affinity": [
+                0,
+                1,
+                2,
+                3
+              ],
+              "cpu_quota": null,
+              "memory_limit": null,
+              "memory_total": 8327426048,
+              "mpi_version": "mpirun (Open MPI) 4.1.4",
+              "boot_fingerprint": "72bfa780ca21202a33bc439725bf23ab3562d6199d92f0c1299534965600a723",
+              "machine": "x86_64",
+              "kernel": "6.8.0-149-generic",
+              "cpu_model": "Intel(R) Core(TM) i5-8265U CPU @ 1.60GHz",
+              "threading_environment": {},
+              "host": "worker1",
+              "runtime": {
+                "binary": "33d1c9565db5fc20fe283466c362b16f2d280136cdefcc2f0a7cce688c513cf4",
+                "libraries": {
+                  "libmpi.so.40": "daaa3633ea55e6fbf2e3752230cd1fd2748c80e8bf5b360a0ca04f1a2572341b",
+                  "libstdc++.so.6": "e7848e32af4932840ba775169041759a2a8dd5a008af360e5c55bce506eebcf4",
+                  "libgomp.so.1": "f9a9ad78a8dc39c0e90a265ffa551fae6c92a40f360889b44a7e141f9a2adfb1",
+                  "libgcc_s.so.1": "2bd1552c47799ef67e701e81d4383061fd76059868e446e63560f0dd0d5ec14e",
+                  "libc.so.6": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
+                  "libopen-rte.so.40": "3b5f67be87b72ac309cb5cfec997dc173de4e24ff23739381e9d5d9673f0f7fa",
+                  "libopen-pal.so.40": "a2a7dd7fc7172788ca65d3a88169e7416ccd6b8bebd80e9c0015ab9c03808f33",
+                  "libm.so.6": "7f2ca87f652f56b094462474b076749e90e689d0ecb9cb63c7679820b271b4e7",
+                  "libhwloc.so.15": "4b07a1f93d3d86d60fdee9f038066fd4d2d2249fd565d77bc1ef1d2939195f29",
+                  "ld-linux-x86-64.so.2": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4",
+                  "libz.so.1": "7e2a72b4c4b38c61e6962de6e3f4a5e9ae692e732c68deead10a7ce2135a7f68",
+                  "libevent_core-2.1.so.7": "62ef2b9108270573f45b92c84b59ab897e29b71e2c22b2e3e5dcef07fb141430",
+                  "libevent_pthreads-2.1.so.7": "c95938b0c65a45898d84f209b2967f4fee4ebbde64b3380f4f1f165d61fc09b1",
+                  "libudev.so.1": "66f0b3dc089f17f0d46c68a17a305cfe7905c03e30c4a1167dc41623f0679782"
+                }
+              }
+            },
+            "worker2": {
+              "slots": 1,
+              "logical_cpus": 4,
+              "node_cpus": 4,
+              "threads_limit": 4,
+              "affinity": [
+                0,
+                1,
+                2,
+                3
+              ],
+              "cpu_quota": null,
+              "memory_limit": null,
+              "memory_total": 8327426048,
+              "mpi_version": "mpirun (Open MPI) 4.1.4",
+              "boot_fingerprint": "72bfa780ca21202a33bc439725bf23ab3562d6199d92f0c1299534965600a723",
+              "machine": "x86_64",
+              "kernel": "6.8.0-149-generic",
+              "cpu_model": "Intel(R) Core(TM) i5-8265U CPU @ 1.60GHz",
+              "threading_environment": {},
+              "host": "worker2",
+              "runtime": {
+                "binary": "33d1c9565db5fc20fe283466c362b16f2d280136cdefcc2f0a7cce688c513cf4",
+                "libraries": {
+                  "libmpi.so.40": "daaa3633ea55e6fbf2e3752230cd1fd2748c80e8bf5b360a0ca04f1a2572341b",
+                  "libstdc++.so.6": "e7848e32af4932840ba775169041759a2a8dd5a008af360e5c55bce506eebcf4",
+                  "libgomp.so.1": "f9a9ad78a8dc39c0e90a265ffa551fae6c92a40f360889b44a7e141f9a2adfb1",
+                  "libgcc_s.so.1": "2bd1552c47799ef67e701e81d4383061fd76059868e446e63560f0dd0d5ec14e",
+                  "libc.so.6": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
+                  "libopen-rte.so.40": "3b5f67be87b72ac309cb5cfec997dc173de4e24ff23739381e9d5d9673f0f7fa",
+                  "libopen-pal.so.40": "a2a7dd7fc7172788ca65d3a88169e7416ccd6b8bebd80e9c0015ab9c03808f33",
+                  "libm.so.6": "7f2ca87f652f56b094462474b076749e90e689d0ecb9cb63c7679820b271b4e7",
+                  "libhwloc.so.15": "4b07a1f93d3d86d60fdee9f038066fd4d2d2249fd565d77bc1ef1d2939195f29",
+                  "ld-linux-x86-64.so.2": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4",
+                  "libz.so.1": "7e2a72b4c4b38c61e6962de6e3f4a5e9ae692e732c68deead10a7ce2135a7f68",
+                  "libevent_core-2.1.so.7": "62ef2b9108270573f45b92c84b59ab897e29b71e2c22b2e3e5dcef07fb141430",
+                  "libevent_pthreads-2.1.so.7": "c95938b0c65a45898d84f209b2967f4fee4ebbde64b3380f4f1f165d61fc09b1",
+                  "libudev.so.1": "66f0b3dc089f17f0d46c68a17a305cfe7905c03e30c4a1167dc41623f0679782"
+                }
+              }
+            }
+          },
+          "engines": {
+            "sequential": {
+              "binary": "2055c1434fd2a2eeae355060ff9a16ddde7e57307e9a55432776b44ffac88445",
+              "libraries": {
+                "libstdc++.so.6": "e7848e32af4932840ba775169041759a2a8dd5a008af360e5c55bce506eebcf4",
+                "libgcc_s.so.1": "2bd1552c47799ef67e701e81d4383061fd76059868e446e63560f0dd0d5ec14e",
+                "libc.so.6": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
+                "libm.so.6": "7f2ca87f652f56b094462474b076749e90e689d0ecb9cb63c7679820b271b4e7",
+                "ld-linux-x86-64.so.2": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4"
+              }
+            },
+            "openmp": {
+              "binary": "8517b35107f296dfda33d4b1b2b0fcef75541d5db20e5503061fec28abb1831b",
+              "libraries": {
+                "libstdc++.so.6": "e7848e32af4932840ba775169041759a2a8dd5a008af360e5c55bce506eebcf4",
+                "libgomp.so.1": "f9a9ad78a8dc39c0e90a265ffa551fae6c92a40f360889b44a7e141f9a2adfb1",
+                "libgcc_s.so.1": "2bd1552c47799ef67e701e81d4383061fd76059868e446e63560f0dd0d5ec14e",
+                "libc.so.6": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
+                "libm.so.6": "7f2ca87f652f56b094462474b076749e90e689d0ecb9cb63c7679820b271b4e7",
+                "ld-linux-x86-64.so.2": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4"
+              }
+            },
+            "mpi": {
+              "binary": "33d1c9565db5fc20fe283466c362b16f2d280136cdefcc2f0a7cce688c513cf4",
+              "libraries": {
+                "libmpi.so.40": "daaa3633ea55e6fbf2e3752230cd1fd2748c80e8bf5b360a0ca04f1a2572341b",
+                "libstdc++.so.6": "e7848e32af4932840ba775169041759a2a8dd5a008af360e5c55bce506eebcf4",
+                "libgomp.so.1": "f9a9ad78a8dc39c0e90a265ffa551fae6c92a40f360889b44a7e141f9a2adfb1",
+                "libgcc_s.so.1": "2bd1552c47799ef67e701e81d4383061fd76059868e446e63560f0dd0d5ec14e",
+                "libc.so.6": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
+                "libopen-rte.so.40": "3b5f67be87b72ac309cb5cfec997dc173de4e24ff23739381e9d5d9673f0f7fa",
+                "libopen-pal.so.40": "a2a7dd7fc7172788ca65d3a88169e7416ccd6b8bebd80e9c0015ab9c03808f33",
+                "libm.so.6": "7f2ca87f652f56b094462474b076749e90e689d0ecb9cb63c7679820b271b4e7",
+                "libhwloc.so.15": "4b07a1f93d3d86d60fdee9f038066fd4d2d2249fd565d77bc1ef1d2939195f29",
+                "ld-linux-x86-64.so.2": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4",
+                "libz.so.1": "7e2a72b4c4b38c61e6962de6e3f4a5e9ae692e732c68deead10a7ce2135a7f68",
+                "libevent_core-2.1.so.7": "62ef2b9108270573f45b92c84b59ab897e29b71e2c22b2e3e5dcef07fb141430",
+                "libevent_pthreads-2.1.so.7": "c95938b0c65a45898d84f209b2967f4fee4ebbde64b3380f4f1f165d61fc09b1",
+                "libudev.so.1": "66f0b3dc089f17f0d46c68a17a305cfe7905c03e30c4a1167dc41623f0679782"
+              }
+            }
+          },
+          "shared_cpu_cap": "",
+          "rank_limit": 3,
+          "compiler": "12.2.0",
+          "flags": "-Iinclude -O2 -std=c++17 -Wall -Wextra -Wpedantic",
+          "launcher_mpi": "mpirun (Open MPI) 4.1.4",
+          "cpu_affinity": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "cpu_quota": null,
+          "cpu_logical": 4
+        },
+        "environment_hash": "43073338fbc48a1a3d9bc06be76fffa5cd08f70f36033c7f7fa2401a341b5ec4",
+        "infrastructure_gaps": []
+      },
+      "ranks": [
+        {
+          "rank": 0.0,
+          "host": "master",
+          "start_row": 0.0,
+          "rows": 1226.0,
+          "cols": 1452.0,
+          "cells": 1780152.0,
+          "threads": 1.0,
+          "steps": 120.0,
+          "load_s": 0.012201831,
+          "prepare_s": 0.167014464,
+          "compute_s": 21.3261516,
+          "halo_s": 0.0,
+          "gather_s": 0.314858166,
+          "write_s": 2.16845804,
+          "crossing_m3": 0.0,
+          "drain_comm_s": 0.0,
+          "role": "Master",
+          "rss_kib": 446884,
+          "affinity": [
+            0,
+            1,
+            2,
+            3
+          ]
+        }
+      ],
+      "urban": {},
+      "simultaneous": {
+        "domain_m2": 1188000,
+        "aoi_m2": 1188000,
+        "outside_m2": 0
+      },
+      "last": {
+        "frame": 15.0,
+        "time_s": 1800.0,
+        "initial_m3": 0.0,
+        "rain_m3": 309311.99999999994,
+        "infiltration_m3": 61862.40000003769,
+        "external_m3": 0.0,
+        "boundary_m3": 0.0,
+        "stored_m3": 247449.60000000056,
+        "residual_m3": -3.8300640881061554e-08,
+        "max_m": 1.70102683705738,
+        "flood_m2": 1006200.0,
+        "mpi_crossing_m3": 0.0,
+        "source_budget": [
+          {
+            "frame": 15.0,
+            "source": 0.0,
+            "initial_m3": 0.0,
+            "rain_m3": 0.0,
+            "loss_m3": 0.0,
+            "boundary_m3": 0.0,
+            "stored_m3": 0.0,
+            "residual_m3": 0.0,
+            "max_cell_error_bound_m3": 4.320099833421409e-12,
+            "drain_external_m3": 0.0
+          },
+          {
+            "frame": 15.0,
+            "source": 1.0,
+            "initial_m3": 0.0,
+            "rain_m3": 309312.0000001883,
+            "loss_m3": 61862.40000001759,
+            "boundary_m3": 0.0,
+            "stored_m3": 247449.60000000082,
+            "residual_m3": 1.6987905837595463e-07,
+            "max_cell_error_bound_m3": 4.320099833421409e-12,
+            "drain_external_m3": 0.0
+          },
+          {
+            "frame": 15.0,
+            "source": 2.0,
+            "initial_m3": 0.0,
+            "rain_m3": 0.0,
+            "loss_m3": 0.0,
+            "boundary_m3": 0.0,
+            "stored_m3": 0.0,
+            "residual_m3": 0.0,
+            "max_cell_error_bound_m3": 4.320099833421409e-12,
+            "drain_external_m3": 0.0
+          },
+          {
+            "frame": 15.0,
+            "source": 3.0,
+            "initial_m3": 0.0,
+            "rain_m3": 0.0,
+            "loss_m3": 0.0,
+            "boundary_m3": 0.0,
+            "stored_m3": 0.0,
+            "residual_m3": 0.0,
+            "max_cell_error_bound_m3": 4.320099833421409e-12,
+            "drain_external_m3": 0.0
+          }
+        ]
+      },
+      "max_mass_error": 1.5049590729176998e-07,
+      "max_mass_rel": 8.109174948049477e-13,
+      "max_source_error": [
+        0.0,
+        1.7156708054244518e-07,
+        0.0,
+        0.0
+      ],
+      "final_sources": [
+        {
+          "frame": 15.0,
+          "source": 0.0,
+          "initial_m3": 0.0,
+          "rain_m3": 0.0,
+          "loss_m3": 0.0,
+          "boundary_m3": 0.0,
+          "stored_m3": 0.0,
+          "residual_m3": 0.0,
+          "max_cell_error_bound_m3": 4.320099833421409e-12,
+          "drain_external_m3": 0.0
+        },
+        {
+          "frame": 15.0,
+          "source": 1.0,
+          "initial_m3": 0.0,
+          "rain_m3": 309312.0000001883,
+          "loss_m3": 61862.40000001759,
+          "boundary_m3": 0.0,
+          "stored_m3": 247449.60000000082,
+          "residual_m3": 1.6987905837595463e-07,
+          "max_cell_error_bound_m3": 4.320099833421409e-12,
+          "drain_external_m3": 0.0
+        },
+        {
+          "frame": 15.0,
+          "source": 2.0,
+          "initial_m3": 0.0,
+          "rain_m3": 0.0,
+          "loss_m3": 0.0,
+          "boundary_m3": 0.0,
+          "stored_m3": 0.0,
+          "residual_m3": 0.0,
+          "max_cell_error_bound_m3": 4.320099833421409e-12,
+          "drain_external_m3": 0.0
+        },
+        {
+          "frame": 15.0,
+          "source": 3.0,
+          "initial_m3": 0.0,
+          "rain_m3": 0.0,
+          "loss_m3": 0.0,
+          "boundary_m3": 0.0,
+          "stored_m3": 0.0,
+          "residual_m3": 0.0,
+          "max_cell_error_bound_m3": 4.320099833421409e-12,
+          "drain_external_m3": 0.0
+        }
+      ],
+      "work_hash_matches": true,
+      "output_inputs": {
+        "terrain.f32": "cd09093c2992d8a4b5bece44f76e289d3c78fc80cc263561636f6e10f3f364b1",
+        "regions.u8": "59578b7c22b4945b74017b7360ddc48ccdc9178a3e9088e78f75a967b3dc5ef3"
+      }
+    },
+    "099286": {
+      "id": "0992862cdd7b4d61a063a752727aa2b1",
+      "created_at": "2026-12-09T12:55:19.013346+00:00",
+      "application_s": 19.731768309000472,
+      "scenario": {
+        "profile": "complete",
+        "rain_mm_h": 60.0,
+        "rain_minutes": 10.0,
+        "total_minutes": 30.0,
+        "loss_pct": 20.0,
+        "initial_m": 0.0,
+        "k": 1.0,
+        "dt_s": 15.0,
+        "save_s": 120,
+        "boundary": "free",
+        "stage_m": 0.0,
+        "domain": "yacuiba",
+        "mode": "openmp",
+        "ranks": 1,
+        "threads": 2,
+        "rain_region": "urban",
+        "vectors": true,
+        "transit": true,
+        "temporal": true,
+        "sources": true,
+        "images": true
+      },
+      "grid": {
+        "crs": "EPSG:32720",
+        "affine": [
+          30.0,
+          0.0,
+          402840.0,
+          0.0,
+          -30.0,
+          7583700.0
+        ],
+        "rows": 1226,
+        "cols": 1452,
+        "cell_m": 30.0,
+        "valid_cells": 1780152,
+        "source": "https://opentopography.s3.sdsc.edu/raster/ANADEM/ANADEM_be/anadem_v1_compressed_COG.tif",
+        "terrain_dtype": "<f4",
+        "nodata": "NaN",
+        "depth_unit": "m",
+        "domain": "yacuiba",
+        "terrain_sha256": "cd09093c2992d8a4b5bece44f76e289d3c78fc80cc263561636f6e10f3f364b1"
+      },
+      "performance": {
+        "scope": "windows-max-v1",
+        "kernel_s": 10.73689659899992,
+        "engine_s": 14.30803088399989,
+        "resources": 2,
+        "requested": 2,
+        "oversubscribed": false,
+        "topology_verified": true,
+        "hosts": [
+          "master"
+        ],
+        "build": {
+          "source": "3148e62f864f39506b7c7364dcec452db18f825e0e55fccfb429761924fd91d4",
+          "compiler": "12.2.0",
+          "flags": "-Iinclude -O2 -std=c++17 -Wall -Wextra -Wpedantic"
+        },
+        "binary_sha256": "8517b35107f296dfda33d4b1b2b0fcef75541d5db20e5503061fec28abb1831b",
+        "work": {
+          "profile": "complete",
+          "rain_mm_h": 60.0,
+          "rain_minutes": 10.0,
+          "total_minutes": 30.0,
+          "loss_pct": 20.0,
+          "initial_m": 0.0,
+          "k": 1.0,
+          "dt_s": 15.0,
+          "save_s": 120,
+          "boundary": "free",
+          "domain": "yacuiba",
+          "rain_region": "urban",
+          "vectors": true,
+          "transit": true,
+          "temporal": true,
+          "sources": true,
+          "images": true,
+          "engine_source": "3148e62f864f39506b7c7364dcec452db18f825e0e55fccfb429761924fd91d4",
+          "grid": {
+            "rows": 1226,
+            "cols": 1452,
+            "cell_m": 30.0,
+            "affine": [
+              30.0,
+              0.0,
+              402840.0,
+              0.0,
+              -30.0,
+              7583700.0
+            ],
+            "crs": "EPSG:32720"
+          },
+          "terrain": "cd09093c2992d8a4b5bece44f76e289d3c78fc80cc263561636f6e10f3f364b1",
+          "rain_mask": "59578b7c22b4945b74017b7360ddc48ccdc9178a3e9088e78f75a967b3dc5ef3",
+          "aoi_mask": "3d58b62cf3e7ee3e17e2bf1fb578ae736092a7e092e9fbb1bee25391ded47f1c",
+          "aoi_ring": [
+            [
+              -63.735,
+              -22.068
+            ],
+            [
+              -63.625,
+              -22.068
+            ],
+            [
+              -63.625,
+              -21.947
+            ],
+            [
+              -63.735,
+              -21.947
+            ],
+            [
+              -63.735,
+              -22.068
+            ]
+          ],
+          "threshold_m": 0.05,
+          "steps": 120.0,
+          "frames_s": [
+            0.0,
+            120.0,
+            240.0,
+            360.0,
+            480.0,
+            600.0,
+            720.0,
+            840.0,
+            960.0,
+            1080.0,
+            1200.0,
+            1320.0,
+            1440.0,
+            1560.0,
+            1680.0,
+            1800.0
+          ],
+          "drainage_geometry": null,
+          "drainage_capacity": null,
+          "drainage_outlet": null,
+          "drainage_contract": null
+        },
+        "scenario_hash": "739a7eb5d1f86c63419492dd5ee25088e76511e28fc6b3b964a43573579b250a",
+        "deployment": "compose",
+        "nodes": [],
+        "placement_policy": "local-disjoint-ranks-v1",
+        "environment": {
+          "service_host": "master",
+          "kernel": "6.8.0-149-generic",
+          "machine": "x86_64",
+          "cpu_model": "Intel(R) Core(TM) i5-8265U CPU @ 1.60GHz",
+          "deployment": "compose",
+          "cpu_budget": 4,
+          "threading_environment": {},
+          "schema": "experiment-v1",
+          "nodes": {
+            "master": {
+              "slots": 1,
+              "logical_cpus": 4,
+              "node_cpus": 4,
+              "threads_limit": 4,
+              "affinity": [
+                0,
+                1,
+                2,
+                3
+              ],
+              "cpu_quota": null,
+              "memory_limit": null,
+              "memory_total": 8327426048,
+              "mpi_version": "mpirun (Open MPI) 4.1.4",
+              "boot_fingerprint": "72bfa780ca21202a33bc439725bf23ab3562d6199d92f0c1299534965600a723",
+              "machine": "x86_64",
+              "kernel": "6.8.0-149-generic",
+              "cpu_model": "Intel(R) Core(TM) i5-8265U CPU @ 1.60GHz",
+              "threading_environment": {},
+              "host": "master",
+              "runtime": {
+                "binary": "33d1c9565db5fc20fe283466c362b16f2d280136cdefcc2f0a7cce688c513cf4",
+                "libraries": {
+                  "libmpi.so.40": "daaa3633ea55e6fbf2e3752230cd1fd2748c80e8bf5b360a0ca04f1a2572341b",
+                  "libstdc++.so.6": "e7848e32af4932840ba775169041759a2a8dd5a008af360e5c55bce506eebcf4",
+                  "libgomp.so.1": "f9a9ad78a8dc39c0e90a265ffa551fae6c92a40f360889b44a7e141f9a2adfb1",
+                  "libgcc_s.so.1": "2bd1552c47799ef67e701e81d4383061fd76059868e446e63560f0dd0d5ec14e",
+                  "libc.so.6": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
+                  "libopen-rte.so.40": "3b5f67be87b72ac309cb5cfec997dc173de4e24ff23739381e9d5d9673f0f7fa",
+                  "libopen-pal.so.40": "a2a7dd7fc7172788ca65d3a88169e7416ccd6b8bebd80e9c0015ab9c03808f33",
+                  "libm.so.6": "7f2ca87f652f56b094462474b076749e90e689d0ecb9cb63c7679820b271b4e7",
+                  "libhwloc.so.15": "4b07a1f93d3d86d60fdee9f038066fd4d2d2249fd565d77bc1ef1d2939195f29",
+                  "ld-linux-x86-64.so.2": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4",
+                  "libz.so.1": "7e2a72b4c4b38c61e6962de6e3f4a5e9ae692e732c68deead10a7ce2135a7f68",
+                  "libevent_core-2.1.so.7": "62ef2b9108270573f45b92c84b59ab897e29b71e2c22b2e3e5dcef07fb141430",
+                  "libevent_pthreads-2.1.so.7": "c95938b0c65a45898d84f209b2967f4fee4ebbde64b3380f4f1f165d61fc09b1",
+                  "libudev.so.1": "66f0b3dc089f17f0d46c68a17a305cfe7905c03e30c4a1167dc41623f0679782"
+                }
+              }
+            },
+            "worker1": {
+              "slots": 1,
+              "logical_cpus": 4,
+              "node_cpus": 4,
+              "threads_limit": 4,
+              "affinity": [
+                0,
+                1,
+                2,
+                3
+              ],
+              "cpu_quota": null,
+              "memory_limit": null,
+              "memory_total": 8327426048,
+              "mpi_version": "mpirun (Open MPI) 4.1.4",
+              "boot_fingerprint": "72bfa780ca21202a33bc439725bf23ab3562d6199d92f0c1299534965600a723",
+              "machine": "x86_64",
+              "kernel": "6.8.0-149-generic",
+              "cpu_model": "Intel(R) Core(TM) i5-8265U CPU @ 1.60GHz",
+              "threading_environment": {},
+              "host": "worker1",
+              "runtime": {
+                "binary": "33d1c9565db5fc20fe283466c362b16f2d280136cdefcc2f0a7cce688c513cf4",
+                "libraries": {
+                  "libmpi.so.40": "daaa3633ea55e6fbf2e3752230cd1fd2748c80e8bf5b360a0ca04f1a2572341b",
+                  "libstdc++.so.6": "e7848e32af4932840ba775169041759a2a8dd5a008af360e5c55bce506eebcf4",
+                  "libgomp.so.1": "f9a9ad78a8dc39c0e90a265ffa551fae6c92a40f360889b44a7e141f9a2adfb1",
+                  "libgcc_s.so.1": "2bd1552c47799ef67e701e81d4383061fd76059868e446e63560f0dd0d5ec14e",
+                  "libc.so.6": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
+                  "libopen-rte.so.40": "3b5f67be87b72ac309cb5cfec997dc173de4e24ff23739381e9d5d9673f0f7fa",
+                  "libopen-pal.so.40": "a2a7dd7fc7172788ca65d3a88169e7416ccd6b8bebd80e9c0015ab9c03808f33",
+                  "libm.so.6": "7f2ca87f652f56b094462474b076749e90e689d0ecb9cb63c7679820b271b4e7",
+                  "libhwloc.so.15": "4b07a1f93d3d86d60fdee9f038066fd4d2d2249fd565d77bc1ef1d2939195f29",
+                  "ld-linux-x86-64.so.2": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4",
+                  "libz.so.1": "7e2a72b4c4b38c61e6962de6e3f4a5e9ae692e732c68deead10a7ce2135a7f68",
+                  "libevent_core-2.1.so.7": "62ef2b9108270573f45b92c84b59ab897e29b71e2c22b2e3e5dcef07fb141430",
+                  "libevent_pthreads-2.1.so.7": "c95938b0c65a45898d84f209b2967f4fee4ebbde64b3380f4f1f165d61fc09b1",
+                  "libudev.so.1": "66f0b3dc089f17f0d46c68a17a305cfe7905c03e30c4a1167dc41623f0679782"
+                }
+              }
+            },
+            "worker2": {
+              "slots": 1,
+              "logical_cpus": 4,
+              "node_cpus": 4,
+              "threads_limit": 4,
+              "affinity": [
+                0,
+                1,
+                2,
+                3
+              ],
+              "cpu_quota": null,
+              "memory_limit": null,
+              "memory_total": 8327426048,
+              "mpi_version": "mpirun (Open MPI) 4.1.4",
+              "boot_fingerprint": "72bfa780ca21202a33bc439725bf23ab3562d6199d92f0c1299534965600a723",
+              "machine": "x86_64",
+              "kernel": "6.8.0-149-generic",
+              "cpu_model": "Intel(R) Core(TM) i5-8265U CPU @ 1.60GHz",
+              "threading_environment": {},
+              "host": "worker2",
+              "runtime": {
+                "binary": "33d1c9565db5fc20fe283466c362b16f2d280136cdefcc2f0a7cce688c513cf4",
+                "libraries": {
+                  "libmpi.so.40": "daaa3633ea55e6fbf2e3752230cd1fd2748c80e8bf5b360a0ca04f1a2572341b",
+                  "libstdc++.so.6": "e7848e32af4932840ba775169041759a2a8dd5a008af360e5c55bce506eebcf4",
+                  "libgomp.so.1": "f9a9ad78a8dc39c0e90a265ffa551fae6c92a40f360889b44a7e141f9a2adfb1",
+                  "libgcc_s.so.1": "2bd1552c47799ef67e701e81d4383061fd76059868e446e63560f0dd0d5ec14e",
+                  "libc.so.6": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
+                  "libopen-rte.so.40": "3b5f67be87b72ac309cb5cfec997dc173de4e24ff23739381e9d5d9673f0f7fa",
+                  "libopen-pal.so.40": "a2a7dd7fc7172788ca65d3a88169e7416ccd6b8bebd80e9c0015ab9c03808f33",
+                  "libm.so.6": "7f2ca87f652f56b094462474b076749e90e689d0ecb9cb63c7679820b271b4e7",
+                  "libhwloc.so.15": "4b07a1f93d3d86d60fdee9f038066fd4d2d2249fd565d77bc1ef1d2939195f29",
+                  "ld-linux-x86-64.so.2": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4",
+                  "libz.so.1": "7e2a72b4c4b38c61e6962de6e3f4a5e9ae692e732c68deead10a7ce2135a7f68",
+                  "libevent_core-2.1.so.7": "62ef2b9108270573f45b92c84b59ab897e29b71e2c22b2e3e5dcef07fb141430",
+                  "libevent_pthreads-2.1.so.7": "c95938b0c65a45898d84f209b2967f4fee4ebbde64b3380f4f1f165d61fc09b1",
+                  "libudev.so.1": "66f0b3dc089f17f0d46c68a17a305cfe7905c03e30c4a1167dc41623f0679782"
+                }
+              }
+            }
+          },
+          "engines": {
+            "sequential": {
+              "binary": "2055c1434fd2a2eeae355060ff9a16ddde7e57307e9a55432776b44ffac88445",
+              "libraries": {
+                "libstdc++.so.6": "e7848e32af4932840ba775169041759a2a8dd5a008af360e5c55bce506eebcf4",
+                "libgcc_s.so.1": "2bd1552c47799ef67e701e81d4383061fd76059868e446e63560f0dd0d5ec14e",
+                "libc.so.6": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
+                "libm.so.6": "7f2ca87f652f56b094462474b076749e90e689d0ecb9cb63c7679820b271b4e7",
+                "ld-linux-x86-64.so.2": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4"
+              }
+            },
+            "openmp": {
+              "binary": "8517b35107f296dfda33d4b1b2b0fcef75541d5db20e5503061fec28abb1831b",
+              "libraries": {
+                "libstdc++.so.6": "e7848e32af4932840ba775169041759a2a8dd5a008af360e5c55bce506eebcf4",
+                "libgomp.so.1": "f9a9ad78a8dc39c0e90a265ffa551fae6c92a40f360889b44a7e141f9a2adfb1",
+                "libgcc_s.so.1": "2bd1552c47799ef67e701e81d4383061fd76059868e446e63560f0dd0d5ec14e",
+                "libc.so.6": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
+                "libm.so.6": "7f2ca87f652f56b094462474b076749e90e689d0ecb9cb63c7679820b271b4e7",
+                "ld-linux-x86-64.so.2": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4"
+              }
+            },
+            "mpi": {
+              "binary": "33d1c9565db5fc20fe283466c362b16f2d280136cdefcc2f0a7cce688c513cf4",
+              "libraries": {
+                "libmpi.so.40": "daaa3633ea55e6fbf2e3752230cd1fd2748c80e8bf5b360a0ca04f1a2572341b",
+                "libstdc++.so.6": "e7848e32af4932840ba775169041759a2a8dd5a008af360e5c55bce506eebcf4",
+                "libgomp.so.1": "f9a9ad78a8dc39c0e90a265ffa551fae6c92a40f360889b44a7e141f9a2adfb1",
+                "libgcc_s.so.1": "2bd1552c47799ef67e701e81d4383061fd76059868e446e63560f0dd0d5ec14e",
+                "libc.so.6": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
+                "libopen-rte.so.40": "3b5f67be87b72ac309cb5cfec997dc173de4e24ff23739381e9d5d9673f0f7fa",
+                "libopen-pal.so.40": "a2a7dd7fc7172788ca65d3a88169e7416ccd6b8bebd80e9c0015ab9c03808f33",
+                "libm.so.6": "7f2ca87f652f56b094462474b076749e90e689d0ecb9cb63c7679820b271b4e7",
+                "libhwloc.so.15": "4b07a1f93d3d86d60fdee9f038066fd4d2d2249fd565d77bc1ef1d2939195f29",
+                "ld-linux-x86-64.so.2": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4",
+                "libz.so.1": "7e2a72b4c4b38c61e6962de6e3f4a5e9ae692e732c68deead10a7ce2135a7f68",
+                "libevent_core-2.1.so.7": "62ef2b9108270573f45b92c84b59ab897e29b71e2c22b2e3e5dcef07fb141430",
+                "libevent_pthreads-2.1.so.7": "c95938b0c65a45898d84f209b2967f4fee4ebbde64b3380f4f1f165d61fc09b1",
+                "libudev.so.1": "66f0b3dc089f17f0d46c68a17a305cfe7905c03e30c4a1167dc41623f0679782"
+              }
+            }
+          },
+          "shared_cpu_cap": "",
+          "rank_limit": 3,
+          "compiler": "12.2.0",
+          "flags": "-Iinclude -O2 -std=c++17 -Wall -Wextra -Wpedantic",
+          "launcher_mpi": "mpirun (Open MPI) 4.1.4",
+          "cpu_affinity": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "cpu_quota": null,
+          "cpu_logical": 4
+        },
+        "environment_hash": "43073338fbc48a1a3d9bc06be76fffa5cd08f70f36033c7f7fa2401a341b5ec4",
+        "infrastructure_gaps": []
+      },
+      "ranks": [
+        {
+          "rank": 0.0,
+          "host": "master",
+          "start_row": 0.0,
+          "rows": 1226.0,
+          "cols": 1452.0,
+          "cells": 1780152.0,
+          "threads": 2.0,
+          "steps": 120.0,
+          "load_s": 0.011728761,
+          "prepare_s": 0.193157082,
+          "compute_s": 10.7368293,
+          "halo_s": 0.0,
+          "gather_s": 0.484741295,
+          "write_s": 2.60883498,
+          "crossing_m3": 0.0,
+          "drain_comm_s": 0.0,
+          "role": "Master",
+          "rss_kib": 447168,
+          "affinity": [
+            0,
+            1,
+            2,
+            3
+          ]
+        }
+      ],
+      "urban": {},
+      "simultaneous": {
+        "domain_m2": 1188000,
+        "aoi_m2": 1188000,
+        "outside_m2": 0
+      },
+      "last": {
+        "frame": 15.0,
+        "time_s": 1800.0,
+        "initial_m3": 0.0,
+        "rain_m3": 309311.99999999994,
+        "infiltration_m3": 61862.40000003769,
+        "external_m3": 0.0,
+        "boundary_m3": 0.0,
+        "stored_m3": 247449.60000000056,
+        "residual_m3": -3.8300640881061554e-08,
+        "max_m": 1.70102683705738,
+        "flood_m2": 1006200.0,
+        "mpi_crossing_m3": 0.0,
+        "source_budget": [
+          {
+            "frame": 15.0,
+            "source": 0.0,
+            "initial_m3": 0.0,
+            "rain_m3": 0.0,
+            "loss_m3": 0.0,
+            "boundary_m3": 0.0,
+            "stored_m3": 0.0,
+            "residual_m3": 0.0,
+            "max_cell_error_bound_m3": 4.320099833421409e-12,
+            "drain_external_m3": 0.0
+          },
+          {
+            "frame": 15.0,
+            "source": 1.0,
+            "initial_m3": 0.0,
+            "rain_m3": 309311.9999999136,
+            "loss_m3": 61862.399999985704,
+            "boundary_m3": 0.0,
+            "stored_m3": 247449.60000000082,
+            "residual_m3": -7.290509529411793e-08,
+            "max_cell_error_bound_m3": 4.320099833421409e-12,
+            "drain_external_m3": 0.0
+          },
+          {
+            "frame": 15.0,
+            "source": 2.0,
+            "initial_m3": 0.0,
+            "rain_m3": 0.0,
+            "loss_m3": 0.0,
+            "boundary_m3": 0.0,
+            "stored_m3": 0.0,
+            "residual_m3": 0.0,
+            "max_cell_error_bound_m3": 4.320099833421409e-12,
+            "drain_external_m3": 0.0
+          },
+          {
+            "frame": 15.0,
+            "source": 3.0,
+            "initial_m3": 0.0,
+            "rain_m3": 0.0,
+            "loss_m3": 0.0,
+            "boundary_m3": 0.0,
+            "stored_m3": 0.0,
+            "residual_m3": 0.0,
+            "max_cell_error_bound_m3": 4.320099833421409e-12,
+            "drain_external_m3": 0.0
+          }
+        ]
+      },
+      "max_mass_error": 1.5049590729176998e-07,
+      "max_mass_rel": 8.109174948049477e-13,
+      "max_source_error": [
+        0.0,
+        7.354537956416607e-08,
+        0.0,
+        0.0
+      ],
+      "final_sources": [
+        {
+          "frame": 15.0,
+          "source": 0.0,
+          "initial_m3": 0.0,
+          "rain_m3": 0.0,
+          "loss_m3": 0.0,
+          "boundary_m3": 0.0,
+          "stored_m3": 0.0,
+          "residual_m3": 0.0,
+          "max_cell_error_bound_m3": 4.320099833421409e-12,
+          "drain_external_m3": 0.0
+        },
+        {
+          "frame": 15.0,
+          "source": 1.0,
+          "initial_m3": 0.0,
+          "rain_m3": 309311.9999999136,
+          "loss_m3": 61862.399999985704,
+          "boundary_m3": 0.0,
+          "stored_m3": 247449.60000000082,
+          "residual_m3": -7.290509529411793e-08,
+          "max_cell_error_bound_m3": 4.320099833421409e-12,
+          "drain_external_m3": 0.0
+        },
+        {
+          "frame": 15.0,
+          "source": 2.0,
+          "initial_m3": 0.0,
+          "rain_m3": 0.0,
+          "loss_m3": 0.0,
+          "boundary_m3": 0.0,
+          "stored_m3": 0.0,
+          "residual_m3": 0.0,
+          "max_cell_error_bound_m3": 4.320099833421409e-12,
+          "drain_external_m3": 0.0
+        },
+        {
+          "frame": 15.0,
+          "source": 3.0,
+          "initial_m3": 0.0,
+          "rain_m3": 0.0,
+          "loss_m3": 0.0,
+          "boundary_m3": 0.0,
+          "stored_m3": 0.0,
+          "residual_m3": 0.0,
+          "max_cell_error_bound_m3": 4.320099833421409e-12,
+          "drain_external_m3": 0.0
+        }
+      ],
+      "work_hash_matches": true,
+      "output_inputs": {
+        "terrain.f32": "cd09093c2992d8a4b5bece44f76e289d3c78fc80cc263561636f6e10f3f364b1",
+        "regions.u8": "59578b7c22b4945b74017b7360ddc48ccdc9178a3e9088e78f75a967b3dc5ef3"
+      }
+    },
+    "8cdd44": {
+      "id": "8cdd4483255848cf821a08a0a503e15e",
+      "created_at": "2026-12-09T12:56:01.216587+00:00",
+      "application_s": 24.278153869000562,
+      "scenario": {
+        "profile": "complete",
+        "rain_mm_h": 60.0,
+        "rain_minutes": 10.0,
+        "total_minutes": 30.0,
+        "loss_pct": 20.0,
+        "initial_m": 0.0,
+        "k": 1.0,
+        "dt_s": 15.0,
+        "save_s": 120,
+        "boundary": "free",
+        "stage_m": 0.0,
+        "domain": "yacuiba",
+        "mode": "mpi",
+        "ranks": 3,
+        "threads": 1,
+        "rain_region": "urban",
+        "vectors": true,
+        "transit": true,
+        "temporal": true,
+        "sources": true,
+        "images": true
+      },
+      "grid": {
+        "crs": "EPSG:32720",
+        "affine": [
+          30.0,
+          0.0,
+          402840.0,
+          0.0,
+          -30.0,
+          7583700.0
+        ],
+        "rows": 1226,
+        "cols": 1452,
+        "cell_m": 30.0,
+        "valid_cells": 1780152,
+        "source": "https://opentopography.s3.sdsc.edu/raster/ANADEM/ANADEM_be/anadem_v1_compressed_COG.tif",
+        "terrain_dtype": "<f4",
+        "nodata": "NaN",
+        "depth_unit": "m",
+        "domain": "yacuiba",
+        "terrain_sha256": "cd09093c2992d8a4b5bece44f76e289d3c78fc80cc263561636f6e10f3f364b1"
+      },
+      "performance": {
+        "scope": "windows-max-v1",
+        "kernel_s": 9.824377306,
+        "engine_s": 12.794800169,
+        "resources": 3,
+        "requested": 3,
+        "oversubscribed": false,
+        "topology_verified": true,
+        "hosts": [
+          "master",
+          "worker1",
+          "worker2"
+        ],
+        "build": {
+          "source": "3148e62f864f39506b7c7364dcec452db18f825e0e55fccfb429761924fd91d4",
+          "compiler": "12.2.0",
+          "flags": "-Iinclude -O2 -std=c++17 -Wall -Wextra -Wpedantic"
+        },
+        "binary_sha256": "33d1c9565db5fc20fe283466c362b16f2d280136cdefcc2f0a7cce688c513cf4",
+        "work": {
+          "profile": "complete",
+          "rain_mm_h": 60.0,
+          "rain_minutes": 10.0,
+          "total_minutes": 30.0,
+          "loss_pct": 20.0,
+          "initial_m": 0.0,
+          "k": 1.0,
+          "dt_s": 15.0,
+          "save_s": 120,
+          "boundary": "free",
+          "domain": "yacuiba",
+          "rain_region": "urban",
+          "vectors": true,
+          "transit": true,
+          "temporal": true,
+          "sources": true,
+          "images": true,
+          "engine_source": "3148e62f864f39506b7c7364dcec452db18f825e0e55fccfb429761924fd91d4",
+          "grid": {
+            "rows": 1226,
+            "cols": 1452,
+            "cell_m": 30.0,
+            "affine": [
+              30.0,
+              0.0,
+              402840.0,
+              0.0,
+              -30.0,
+              7583700.0
+            ],
+            "crs": "EPSG:32720"
+          },
+          "terrain": "cd09093c2992d8a4b5bece44f76e289d3c78fc80cc263561636f6e10f3f364b1",
+          "rain_mask": "59578b7c22b4945b74017b7360ddc48ccdc9178a3e9088e78f75a967b3dc5ef3",
+          "aoi_mask": "3d58b62cf3e7ee3e17e2bf1fb578ae736092a7e092e9fbb1bee25391ded47f1c",
+          "aoi_ring": [
+            [
+              -63.735,
+              -22.068
+            ],
+            [
+              -63.625,
+              -22.068
+            ],
+            [
+              -63.625,
+              -21.947
+            ],
+            [
+              -63.735,
+              -21.947
+            ],
+            [
+              -63.735,
+              -22.068
+            ]
+          ],
+          "threshold_m": 0.05,
+          "steps": 120.0,
+          "frames_s": [
+            0.0,
+            120.0,
+            240.0,
+            360.0,
+            480.0,
+            600.0,
+            720.0,
+            840.0,
+            960.0,
+            1080.0,
+            1200.0,
+            1320.0,
+            1440.0,
+            1560.0,
+            1680.0,
+            1800.0
+          ],
+          "drainage_geometry": null,
+          "drainage_capacity": null,
+          "drainage_outlet": null,
+          "drainage_contract": null
+        },
+        "scenario_hash": "739a7eb5d1f86c63419492dd5ee25088e76511e28fc6b3b964a43573579b250a",
+        "deployment": "compose",
+        "nodes": [
+          {
+            "node_cpus": 4,
+            "threads_limit": 4,
+            "affinity": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpu_quota": null,
+            "mpi_version": "mpirun (Open MPI) 4.1.4",
+            "memory_available": 4657528832,
+            "host": "master",
+            "binary": "33d1c9565db5fc20fe283466c362b16f2d280136cdefcc2f0a7cce688c513cf4",
+            "engine": "/opt/chaco/engine/build/simulate-mpi",
+            "address": "master",
+            "ranks": 1
+          },
+          {
+            "node_cpus": 4,
+            "threads_limit": 4,
+            "affinity": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpu_quota": null,
+            "mpi_version": "mpirun (Open MPI) 4.1.4",
+            "memory_available": 4661239808,
+            "host": "worker1",
+            "binary": "33d1c9565db5fc20fe283466c362b16f2d280136cdefcc2f0a7cce688c513cf4",
+            "engine": "/opt/chaco/engine/build/simulate-mpi",
+            "address": "worker1",
+            "ranks": 1
+          },
+          {
+            "node_cpus": 4,
+            "threads_limit": 4,
+            "affinity": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpu_quota": null,
+            "mpi_version": "mpirun (Open MPI) 4.1.4",
+            "memory_available": 4659724288,
+            "host": "worker2",
+            "binary": "33d1c9565db5fc20fe283466c362b16f2d280136cdefcc2f0a7cce688c513cf4",
+            "engine": "/opt/chaco/engine/build/simulate-mpi",
+            "address": "worker2",
+            "ranks": 1
+          }
+        ],
+        "placement_policy": "distributed-scheduler-v1",
+        "environment": {
+          "service_host": "master",
+          "kernel": "6.8.0-149-generic",
+          "machine": "x86_64",
+          "cpu_model": "Intel(R) Core(TM) i5-8265U CPU @ 1.60GHz",
+          "deployment": "compose",
+          "cpu_budget": 4,
+          "threading_environment": {},
+          "schema": "experiment-v1",
+          "nodes": {
+            "master": {
+              "slots": 1,
+              "logical_cpus": 4,
+              "node_cpus": 4,
+              "threads_limit": 4,
+              "affinity": [
+                0,
+                1,
+                2,
+                3
+              ],
+              "cpu_quota": null,
+              "memory_limit": null,
+              "memory_total": 8327426048,
+              "mpi_version": "mpirun (Open MPI) 4.1.4",
+              "boot_fingerprint": "72bfa780ca21202a33bc439725bf23ab3562d6199d92f0c1299534965600a723",
+              "machine": "x86_64",
+              "kernel": "6.8.0-149-generic",
+              "cpu_model": "Intel(R) Core(TM) i5-8265U CPU @ 1.60GHz",
+              "threading_environment": {},
+              "host": "master",
+              "runtime": {
+                "binary": "33d1c9565db5fc20fe283466c362b16f2d280136cdefcc2f0a7cce688c513cf4",
+                "libraries": {
+                  "libmpi.so.40": "daaa3633ea55e6fbf2e3752230cd1fd2748c80e8bf5b360a0ca04f1a2572341b",
+                  "libstdc++.so.6": "e7848e32af4932840ba775169041759a2a8dd5a008af360e5c55bce506eebcf4",
+                  "libgomp.so.1": "f9a9ad78a8dc39c0e90a265ffa551fae6c92a40f360889b44a7e141f9a2adfb1",
+                  "libgcc_s.so.1": "2bd1552c47799ef67e701e81d4383061fd76059868e446e63560f0dd0d5ec14e",
+                  "libc.so.6": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
+                  "libopen-rte.so.40": "3b5f67be87b72ac309cb5cfec997dc173de4e24ff23739381e9d5d9673f0f7fa",
+                  "libopen-pal.so.40": "a2a7dd7fc7172788ca65d3a88169e7416ccd6b8bebd80e9c0015ab9c03808f33",
+                  "libm.so.6": "7f2ca87f652f56b094462474b076749e90e689d0ecb9cb63c7679820b271b4e7",
+                  "libhwloc.so.15": "4b07a1f93d3d86d60fdee9f038066fd4d2d2249fd565d77bc1ef1d2939195f29",
+                  "ld-linux-x86-64.so.2": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4",
+                  "libz.so.1": "7e2a72b4c4b38c61e6962de6e3f4a5e9ae692e732c68deead10a7ce2135a7f68",
+                  "libevent_core-2.1.so.7": "62ef2b9108270573f45b92c84b59ab897e29b71e2c22b2e3e5dcef07fb141430",
+                  "libevent_pthreads-2.1.so.7": "c95938b0c65a45898d84f209b2967f4fee4ebbde64b3380f4f1f165d61fc09b1",
+                  "libudev.so.1": "66f0b3dc089f17f0d46c68a17a305cfe7905c03e30c4a1167dc41623f0679782"
+                }
+              }
+            },
+            "worker1": {
+              "slots": 1,
+              "logical_cpus": 4,
+              "node_cpus": 4,
+              "threads_limit": 4,
+              "affinity": [
+                0,
+                1,
+                2,
+                3
+              ],
+              "cpu_quota": null,
+              "memory_limit": null,
+              "memory_total": 8327426048,
+              "mpi_version": "mpirun (Open MPI) 4.1.4",
+              "boot_fingerprint": "72bfa780ca21202a33bc439725bf23ab3562d6199d92f0c1299534965600a723",
+              "machine": "x86_64",
+              "kernel": "6.8.0-149-generic",
+              "cpu_model": "Intel(R) Core(TM) i5-8265U CPU @ 1.60GHz",
+              "threading_environment": {},
+              "host": "worker1",
+              "runtime": {
+                "binary": "33d1c9565db5fc20fe283466c362b16f2d280136cdefcc2f0a7cce688c513cf4",
+                "libraries": {
+                  "libmpi.so.40": "daaa3633ea55e6fbf2e3752230cd1fd2748c80e8bf5b360a0ca04f1a2572341b",
+                  "libstdc++.so.6": "e7848e32af4932840ba775169041759a2a8dd5a008af360e5c55bce506eebcf4",
+                  "libgomp.so.1": "f9a9ad78a8dc39c0e90a265ffa551fae6c92a40f360889b44a7e141f9a2adfb1",
+                  "libgcc_s.so.1": "2bd1552c47799ef67e701e81d4383061fd76059868e446e63560f0dd0d5ec14e",
+                  "libc.so.6": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
+                  "libopen-rte.so.40": "3b5f67be87b72ac309cb5cfec997dc173de4e24ff23739381e9d5d9673f0f7fa",
+                  "libopen-pal.so.40": "a2a7dd7fc7172788ca65d3a88169e7416ccd6b8bebd80e9c0015ab9c03808f33",
+                  "libm.so.6": "7f2ca87f652f56b094462474b076749e90e689d0ecb9cb63c7679820b271b4e7",
+                  "libhwloc.so.15": "4b07a1f93d3d86d60fdee9f038066fd4d2d2249fd565d77bc1ef1d2939195f29",
+                  "ld-linux-x86-64.so.2": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4",
+                  "libz.so.1": "7e2a72b4c4b38c61e6962de6e3f4a5e9ae692e732c68deead10a7ce2135a7f68",
+                  "libevent_core-2.1.so.7": "62ef2b9108270573f45b92c84b59ab897e29b71e2c22b2e3e5dcef07fb141430",
+                  "libevent_pthreads-2.1.so.7": "c95938b0c65a45898d84f209b2967f4fee4ebbde64b3380f4f1f165d61fc09b1",
+                  "libudev.so.1": "66f0b3dc089f17f0d46c68a17a305cfe7905c03e30c4a1167dc41623f0679782"
+                }
+              }
+            },
+            "worker2": {
+              "slots": 1,
+              "logical_cpus": 4,
+              "node_cpus": 4,
+              "threads_limit": 4,
+              "affinity": [
+                0,
+                1,
+                2,
+                3
+              ],
+              "cpu_quota": null,
+              "memory_limit": null,
+              "memory_total": 8327426048,
+              "mpi_version": "mpirun (Open MPI) 4.1.4",
+              "boot_fingerprint": "72bfa780ca21202a33bc439725bf23ab3562d6199d92f0c1299534965600a723",
+              "machine": "x86_64",
+              "kernel": "6.8.0-149-generic",
+              "cpu_model": "Intel(R) Core(TM) i5-8265U CPU @ 1.60GHz",
+              "threading_environment": {},
+              "host": "worker2",
+              "runtime": {
+                "binary": "33d1c9565db5fc20fe283466c362b16f2d280136cdefcc2f0a7cce688c513cf4",
+                "libraries": {
+                  "libmpi.so.40": "daaa3633ea55e6fbf2e3752230cd1fd2748c80e8bf5b360a0ca04f1a2572341b",
+                  "libstdc++.so.6": "e7848e32af4932840ba775169041759a2a8dd5a008af360e5c55bce506eebcf4",
+                  "libgomp.so.1": "f9a9ad78a8dc39c0e90a265ffa551fae6c92a40f360889b44a7e141f9a2adfb1",
+                  "libgcc_s.so.1": "2bd1552c47799ef67e701e81d4383061fd76059868e446e63560f0dd0d5ec14e",
+                  "libc.so.6": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
+                  "libopen-rte.so.40": "3b5f67be87b72ac309cb5cfec997dc173de4e24ff23739381e9d5d9673f0f7fa",
+                  "libopen-pal.so.40": "a2a7dd7fc7172788ca65d3a88169e7416ccd6b8bebd80e9c0015ab9c03808f33",
+                  "libm.so.6": "7f2ca87f652f56b094462474b076749e90e689d0ecb9cb63c7679820b271b4e7",
+                  "libhwloc.so.15": "4b07a1f93d3d86d60fdee9f038066fd4d2d2249fd565d77bc1ef1d2939195f29",
+                  "ld-linux-x86-64.so.2": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4",
+                  "libz.so.1": "7e2a72b4c4b38c61e6962de6e3f4a5e9ae692e732c68deead10a7ce2135a7f68",
+                  "libevent_core-2.1.so.7": "62ef2b9108270573f45b92c84b59ab897e29b71e2c22b2e3e5dcef07fb141430",
+                  "libevent_pthreads-2.1.so.7": "c95938b0c65a45898d84f209b2967f4fee4ebbde64b3380f4f1f165d61fc09b1",
+                  "libudev.so.1": "66f0b3dc089f17f0d46c68a17a305cfe7905c03e30c4a1167dc41623f0679782"
+                }
+              }
+            }
+          },
+          "engines": {
+            "sequential": {
+              "binary": "2055c1434fd2a2eeae355060ff9a16ddde7e57307e9a55432776b44ffac88445",
+              "libraries": {
+                "libstdc++.so.6": "e7848e32af4932840ba775169041759a2a8dd5a008af360e5c55bce506eebcf4",
+                "libgcc_s.so.1": "2bd1552c47799ef67e701e81d4383061fd76059868e446e63560f0dd0d5ec14e",
+                "libc.so.6": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
+                "libm.so.6": "7f2ca87f652f56b094462474b076749e90e689d0ecb9cb63c7679820b271b4e7",
+                "ld-linux-x86-64.so.2": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4"
+              }
+            },
+            "openmp": {
+              "binary": "8517b35107f296dfda33d4b1b2b0fcef75541d5db20e5503061fec28abb1831b",
+              "libraries": {
+                "libstdc++.so.6": "e7848e32af4932840ba775169041759a2a8dd5a008af360e5c55bce506eebcf4",
+                "libgomp.so.1": "f9a9ad78a8dc39c0e90a265ffa551fae6c92a40f360889b44a7e141f9a2adfb1",
+                "libgcc_s.so.1": "2bd1552c47799ef67e701e81d4383061fd76059868e446e63560f0dd0d5ec14e",
+                "libc.so.6": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
+                "libm.so.6": "7f2ca87f652f56b094462474b076749e90e689d0ecb9cb63c7679820b271b4e7",
+                "ld-linux-x86-64.so.2": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4"
+              }
+            },
+            "mpi": {
+              "binary": "33d1c9565db5fc20fe283466c362b16f2d280136cdefcc2f0a7cce688c513cf4",
+              "libraries": {
+                "libmpi.so.40": "daaa3633ea55e6fbf2e3752230cd1fd2748c80e8bf5b360a0ca04f1a2572341b",
+                "libstdc++.so.6": "e7848e32af4932840ba775169041759a2a8dd5a008af360e5c55bce506eebcf4",
+                "libgomp.so.1": "f9a9ad78a8dc39c0e90a265ffa551fae6c92a40f360889b44a7e141f9a2adfb1",
+                "libgcc_s.so.1": "2bd1552c47799ef67e701e81d4383061fd76059868e446e63560f0dd0d5ec14e",
+                "libc.so.6": "bff8750fe719e6000791b88b11747dce8772c37118d0b2348044b70819d13835",
+                "libopen-rte.so.40": "3b5f67be87b72ac309cb5cfec997dc173de4e24ff23739381e9d5d9673f0f7fa",
+                "libopen-pal.so.40": "a2a7dd7fc7172788ca65d3a88169e7416ccd6b8bebd80e9c0015ab9c03808f33",
+                "libm.so.6": "7f2ca87f652f56b094462474b076749e90e689d0ecb9cb63c7679820b271b4e7",
+                "libhwloc.so.15": "4b07a1f93d3d86d60fdee9f038066fd4d2d2249fd565d77bc1ef1d2939195f29",
+                "ld-linux-x86-64.so.2": "593bb1d5355658e645f36e6b1f49832691b24e177209765914e4cce51499dbb4",
+                "libz.so.1": "7e2a72b4c4b38c61e6962de6e3f4a5e9ae692e732c68deead10a7ce2135a7f68",
+                "libevent_core-2.1.so.7": "62ef2b9108270573f45b92c84b59ab897e29b71e2c22b2e3e5dcef07fb141430",
+                "libevent_pthreads-2.1.so.7": "c95938b0c65a45898d84f209b2967f4fee4ebbde64b3380f4f1f165d61fc09b1",
+                "libudev.so.1": "66f0b3dc089f17f0d46c68a17a305cfe7905c03e30c4a1167dc41623f0679782"
+              }
+            }
+          },
+          "shared_cpu_cap": "",
+          "rank_limit": 3,
+          "compiler": "12.2.0",
+          "flags": "-Iinclude -O2 -std=c++17 -Wall -Wextra -Wpedantic",
+          "launcher_mpi": "mpirun (Open MPI) 4.1.4",
+          "cpu_affinity": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "cpu_quota": null,
+          "cpu_logical": 4
+        },
+        "environment_hash": "43073338fbc48a1a3d9bc06be76fffa5cd08f70f36033c7f7fa2401a341b5ec4",
+        "infrastructure_gaps": []
+      },
+      "ranks": [
+        {
+          "rank": 0.0,
+          "host": "master",
+          "start_row": 0.0,
+          "rows": 409.0,
+          "cols": 1452.0,
+          "cells": 593868.0,
+          "threads": 1.0,
+          "steps": 120.0,
+          "load_s": 0.014742573,
+          "prepare_s": 0.112723073,
+          "compute_s": 5.82278579,
+          "halo_s": 3.293778,
+          "gather_s": 1.57686867,
+          "write_s": 1.84210124,
+          "crossing_m3": 0.0,
+          "drain_comm_s": 0.0,
+          "role": "Master",
+          "rss_kib": 196352,
+          "affinity": [
+            0,
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "rank": 1.0,
+          "host": "worker1",
+          "start_row": 409.0,
+          "rows": 409.0,
+          "cols": 1452.0,
+          "cells": 593868.0,
+          "threads": 1.0,
+          "steps": 120.0,
+          "load_s": 0.0,
+          "prepare_s": 0.13724853,
+          "compute_s": 9.15484289,
+          "halo_s": 0.653444193,
+          "gather_s": 2.44128082,
+          "write_s": 0.0,
+          "crossing_m3": 0.0,
+          "drain_comm_s": 0.0,
+          "role": "Worker",
+          "rss_kib": 145812,
+          "affinity": [
+            0,
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "rank": 2.0,
+          "host": "worker2",
+          "start_row": 818.0,
+          "rows": 408.0,
+          "cols": 1452.0,
+          "cells": 592416.0,
+          "threads": 1.0,
+          "steps": 120.0,
+          "load_s": 0.0,
+          "prepare_s": 0.13715682,
+          "compute_s": 8.5467372,
+          "halo_s": 0.808817708,
+          "gather_s": 2.91058775,
+          "write_s": 0.0,
+          "crossing_m3": 0.0,
+          "drain_comm_s": 0.0,
+          "role": "Worker",
+          "rss_kib": 145280,
+          "affinity": [
+            0,
+            1,
+            2,
+            3
+          ]
+        }
+      ],
+      "urban": {},
+      "simultaneous": {
+        "domain_m2": 1188000,
+        "aoi_m2": 1188000,
+        "outside_m2": 0
+      },
+      "last": {
+        "frame": 15.0,
+        "time_s": 1800.0,
+        "initial_m3": 0.0,
+        "rain_m3": 309311.99999999994,
+        "infiltration_m3": 61862.40000003769,
+        "external_m3": 0.0,
+        "boundary_m3": 0.0,
+        "stored_m3": 247449.60000000056,
+        "residual_m3": -3.8300640881061554e-08,
+        "max_m": 1.70102683705738,
+        "flood_m2": 1006200.0,
+        "mpi_crossing_m3": 0.0,
+        "source_budget": [
+          {
+            "frame": 15.0,
+            "source": 0.0,
+            "initial_m3": 0.0,
+            "rain_m3": 0.0,
+            "loss_m3": 0.0,
+            "boundary_m3": 0.0,
+            "stored_m3": 0.0,
+            "residual_m3": 0.0,
+            "max_cell_error_bound_m3": 4.320099833421409e-12,
+            "drain_external_m3": 0.0
+          },
+          {
+            "frame": 15.0,
+            "source": 1.0,
+            "initial_m3": 0.0,
+            "rain_m3": 309312.0000001883,
+            "loss_m3": 61862.40000001759,
+            "boundary_m3": 0.0,
+            "stored_m3": 247449.60000000082,
+            "residual_m3": 1.6987905837595463e-07,
+            "max_cell_error_bound_m3": 4.320099833421409e-12,
+            "drain_external_m3": 0.0
+          },
+          {
+            "frame": 15.0,
+            "source": 2.0,
+            "initial_m3": 0.0,
+            "rain_m3": 0.0,
+            "loss_m3": 0.0,
+            "boundary_m3": 0.0,
+            "stored_m3": 0.0,
+            "residual_m3": 0.0,
+            "max_cell_error_bound_m3": 4.320099833421409e-12,
+            "drain_external_m3": 0.0
+          },
+          {
+            "frame": 15.0,
+            "source": 3.0,
+            "initial_m3": 0.0,
+            "rain_m3": 0.0,
+            "loss_m3": 0.0,
+            "boundary_m3": 0.0,
+            "stored_m3": 0.0,
+            "residual_m3": 0.0,
+            "max_cell_error_bound_m3": 4.320099833421409e-12,
+            "drain_external_m3": 0.0
+          }
+        ]
+      },
+      "max_mass_error": 1.5049590729176998e-07,
+      "max_mass_rel": 8.109174948049477e-13,
+      "max_source_error": [
+        0.0,
+        1.7156708054244518e-07,
+        0.0,
+        0.0
+      ],
+      "final_sources": [
+        {
+          "frame": 15.0,
+          "source": 0.0,
+          "initial_m3": 0.0,
+          "rain_m3": 0.0,
+          "loss_m3": 0.0,
+          "boundary_m3": 0.0,
+          "stored_m3": 0.0,
+          "residual_m3": 0.0,
+          "max_cell_error_bound_m3": 4.320099833421409e-12,
+          "drain_external_m3": 0.0
+        },
+        {
+          "frame": 15.0,
+          "source": 1.0,
+          "initial_m3": 0.0,
+          "rain_m3": 309312.0000001883,
+          "loss_m3": 61862.40000001759,
+          "boundary_m3": 0.0,
+          "stored_m3": 247449.60000000082,
+          "residual_m3": 1.6987905837595463e-07,
+          "max_cell_error_bound_m3": 4.320099833421409e-12,
+          "drain_external_m3": 0.0
+        },
+        {
+          "frame": 15.0,
+          "source": 2.0,
+          "initial_m3": 0.0,
+          "rain_m3": 0.0,
+          "loss_m3": 0.0,
+          "boundary_m3": 0.0,
+          "stored_m3": 0.0,
+          "residual_m3": 0.0,
+          "max_cell_error_bound_m3": 4.320099833421409e-12,
+          "drain_external_m3": 0.0
+        },
+        {
+          "frame": 15.0,
+          "source": 3.0,
+          "initial_m3": 0.0,
+          "rain_m3": 0.0,
+          "loss_m3": 0.0,
+          "boundary_m3": 0.0,
+          "stored_m3": 0.0,
+          "residual_m3": 0.0,
+          "max_cell_error_bound_m3": 4.320099833421409e-12,
+          "drain_external_m3": 0.0
+        }
+      ],
+      "work_hash_matches": true,
+      "output_inputs": {
+        "terrain.f32": "cd09093c2992d8a4b5bece44f76e289d3c78fc80cc263561636f6e10f3f364b1",
+        "regions.u8": "59578b7c22b4945b74017b7360ddc48ccdc9178a3e9088e78f75a967b3dc5ef3"
+      }
+    },
+    "0021a7": {
+      "id": "0021a7288628486ca860fabb8d9da286",
+      "created_at": "2026-12-10T21:10:23.429394+00:00",
+      "application_s": 253.05574757700015,
+      "scenario": {
+        "profile": "complete",
+        "rain_mm_h": 60.0,
+        "rain_minutes": 10.0,
+        "total_minutes": 30.0,
+        "loss_pct": 20.0,
+        "initial_m": 0.0,
+        "k": 1.0,
+        "dt_s": 15.0,
+        "save_s": 120,
+        "boundary": "free",
+        "stage_m": 0.0,
+        "domain": "yacuiba",
+        "mode": "sequential",
+        "ranks": 1,
+        "threads": 1,
+        "rain_region": "urban",
+        "vectors": true,
+        "transit": true,
+        "temporal": true,
+        "sources": true,
+        "images": true,
+        "urban": {
+          "width": 0.7,
+          "dv": 0.5,
+          "dx": 2.0,
+          "elevation": "length",
+          "limited_contacts": true,
+          "max_dt_s": 15.0
+        }
+      },
+      "grid": {
+        "crs": "EPSG:32720",
+        "affine": [
+          30.0,
+          0.0,
+          402840.0,
+          0.0,
+          -30.0,
+          7583700.0
+        ],
+        "rows": 1226,
+        "cols": 1452,
+        "cell_m": 30.0,
+        "valid_cells": 1780152,
+        "source": "https://opentopography.s3.sdsc.edu/raster/ANADEM/ANADEM_be/anadem_v1_compressed_COG.tif",
+        "terrain_dtype": "<f4",
+        "nodata": "NaN",
+        "depth_unit": "m",
+        "domain": "yacuiba",
+        "terrain_sha256": "cd09093c2992d8a4b5bece44f76e289d3c78fc80cc263561636f6e10f3f364b1"
+      },
+      "performance": {
+        "scope": "windows-max-v1",
+        "kernel_s": 245.75968501700117,
+        "engine_s": 250.814894086001,
+        "resources": 1,
+        "requested": 1,
+        "oversubscribed": false,
+        "topology_verified": true,
+        "hosts": [
+          "ubuntu22"
+        ],
+        "build": {
+          "source": "c443ed9565f3b7c0772a21c526cf73bcc0b474170f3f8811c17f0158148fb9fe",
+          "compiler": "11.4.0",
+          "flags": "-Iinclude -O2 -std=c++17 -Wall -Wextra -Wpedantic"
+        },
+        "binary_sha256": "079d7d3bfdf95d48192bec1f92a2412d6d9070b15e42b5ff6d14f9bee32a6731",
+        "work": {
+          "profile": "complete",
+          "rain_mm_h": 60.0,
+          "rain_minutes": 10.0,
+          "total_minutes": 30.0,
+          "loss_pct": 20.0,
+          "initial_m": 0.0,
+          "k": 1.0,
+          "dt_s": 15.0,
+          "save_s": 120,
+          "boundary": "free",
+          "domain": "yacuiba",
+          "rain_region": "urban",
+          "vectors": true,
+          "transit": true,
+          "temporal": true,
+          "sources": true,
+          "images": true,
+          "urban": {
+            "width": 0.7,
+            "dv": 0.5,
+            "dx": 2.0,
+            "elevation": "length",
+            "limited_contacts": true,
+            "max_dt_s": 15.0
+          },
+          "urban_input": {
+            "network": "c9ee2632d6f14283c94e93af87a221ef69c7f58f045c26edd371bbd1676367fc",
+            "geometry": "cccb5eea051eed4353bd83131ecf1e89967d7df98c339e29c9b3181003265536",
+            "mask": "8a64382e3255ab871cbe32e7127a429f8682bfcd157c41d398e2070fc7563446",
+            "terrain": "cd09093c2992d8a4b5bece44f76e289d3c78fc80cc263561636f6e10f3f364b1",
+            "effective_dt_s": 0.9762896659596777,
+            "stable_dt_s": 1.220362082449597,
+            "substeps": 1845
+          },
+          "engine_source": "c443ed9565f3b7c0772a21c526cf73bcc0b474170f3f8811c17f0158148fb9fe",
+          "grid": {
+            "rows": 1226,
+            "cols": 1452,
+            "cell_m": 30.0,
+            "affine": [
+              30.0,
+              0.0,
+              402840.0,
+              0.0,
+              -30.0,
+              7583700.0
+            ],
+            "crs": "EPSG:32720"
+          },
+          "terrain": "cd09093c2992d8a4b5bece44f76e289d3c78fc80cc263561636f6e10f3f364b1",
+          "rain_mask": "59578b7c22b4945b74017b7360ddc48ccdc9178a3e9088e78f75a967b3dc5ef3",
+          "aoi_mask": null,
+          "aoi_ring": [
+            [
+              -63.735,
+              -22.068
+            ],
+            [
+              -63.625,
+              -22.068
+            ],
+            [
+              -63.625,
+              -21.947
+            ],
+            [
+              -63.735,
+              -21.947
+            ],
+            [
+              -63.735,
+              -22.068
+            ]
+          ],
+          "threshold_m": 0.05,
+          "steps": 1845.0,
+          "frames_s": [
+            0.0,
+            120.08362891304036,
+            240.16725782608071,
+            360.2508867391211,
+            480.33451565216143,
+            600.0,
+            720.0836289130403,
+            840.1672578260807,
+            960.2508867391211,
+            1080.3345156521614,
+            1200.4181445652018,
+            1320.5017734782423,
+            1440.5854023912825,
+            1560.6690313043227,
+            1680.7526602173632,
+            1800.0
+          ],
+          "drainage_geometry": null,
+          "drainage_capacity": null,
+          "drainage_outlet": null,
+          "drainage_contract": null
+        },
+        "scenario_hash": "b53e539c719d5a2c78c7b1d9ee0591ca14cedbcea084d6799593460565e578ca",
+        "deployment": "native",
+        "nodes": [],
+        "placement_policy": "local-disjoint-ranks-v1",
+        "environment": {
+          "service_host": "ubuntu22",
+          "kernel": "6.8.0-149-generic",
+          "machine": "x86_64",
+          "cpu_model": "Intel(R) Core(TM) i5-8265U CPU @ 1.60GHz",
+          "deployment": "native",
+          "cpu_budget": 4,
+          "threading_environment": {},
+          "schema": "experiment-v1",
+          "nodes": {
+            "ubuntu22": {
+              "slots": 4,
+              "logical_cpus": 4,
+              "node_cpus": 4,
+              "threads_limit": 4,
+              "affinity": [
+                0,
+                1,
+                2,
+                3
+              ],
+              "cpu_quota": null,
+              "memory_limit": null,
+              "memory_total": 8327430144,
+              "mpi_version": "mpirun (Open MPI) 4.1.2",
+              "boot_fingerprint": "4f351f7effecc4831cda8572d4ce58ee3b69b5e70f0928d3dc33599f6875ee8b",
+              "machine": "x86_64",
+              "kernel": "6.8.0-149-generic",
+              "cpu_model": "Intel(R) Core(TM) i5-8265U CPU @ 1.60GHz",
+              "threading_environment": {},
+              "host": "ubuntu22",
+              "runtime": {
+                "binary": "6a6e61fc6e6717bbb9595697c881047200544effdfd2e0944d90bc4497ac84d1",
+                "libraries": {
+                  "libmpi.so.40": "27d2d690a5d1f971cf90e28e54e945519df7c1528a954ae4bfc8a436bfbb1982",
+                  "libstdc++.so.6": "ff0825e113603c3866680d5d52216bc6d8eedf3a59f52a0aef67ff01994db128",
+                  "libgomp.so.1": "d46f9225c1883039e8a6853e6d96ca1af11d034ce186a090952e4a7c8a7c2fdc",
+                  "libgcc_s.so.1": "fc9d43b2f6c20e53b009238f767c5b949d202389e20de9e202ea684b4ba3729a",
+                  "libc.so.6": "fd9f181227edf8dbfa188b23bb67266f54af7682955073d019144609f41a6536",
+                  "libopen-rte.so.40": "69b31a92a4fb7e2f494a027a7d4dddff4e516aab5158827165e12730d7c0ff57",
+                  "libopen-pal.so.40": "2a03b97563b724c6e42f853b90e2dc0619de3486628a7b065b74f7b30e5c35a1",
+                  "libm.so.6": "5bbeccf498b31c0713a88328f042c34edc2a0f4763d9641d577c97ce7a5c969c",
+                  "libhwloc.so.15": "2efe6e32d0d3454b2bce0d3b8cd437f48691475717be4b431f96bcc2d4d9bc54",
+                  "ld-linux-x86-64.so.2": "f2e3050a5df4f9888b4140f6031712250b4d5650a3374fa31029a3150cff50a7",
+                  "libz.so.1": "64c206f0146cc58bbddc4f22054436f4ff278f5a554aa3ce6921ddf7e9133370",
+                  "libevent_core-2.1.so.7": "94c289998276a9b26cb7b8fa1c718d90329db6fdecac4dcace9ea788166ab1db",
+                  "libevent_pthreads-2.1.so.7": "0983cb202718b142a38e4e2102862e0c03a26ee94b5f675cd7800735070d2152",
+                  "libudev.so.1": "08b989e58a49b85468db9be8f5f915d756ae70865a291bb524bc87d9fedf6dda"
+                }
+              }
+            }
+          },
+          "engines": {
+            "sequential": {
+              "binary": "079d7d3bfdf95d48192bec1f92a2412d6d9070b15e42b5ff6d14f9bee32a6731",
+              "libraries": {
+                "libstdc++.so.6": "ff0825e113603c3866680d5d52216bc6d8eedf3a59f52a0aef67ff01994db128",
+                "libgcc_s.so.1": "fc9d43b2f6c20e53b009238f767c5b949d202389e20de9e202ea684b4ba3729a",
+                "libc.so.6": "fd9f181227edf8dbfa188b23bb67266f54af7682955073d019144609f41a6536",
+                "libm.so.6": "5bbeccf498b31c0713a88328f042c34edc2a0f4763d9641d577c97ce7a5c969c",
+                "ld-linux-x86-64.so.2": "f2e3050a5df4f9888b4140f6031712250b4d5650a3374fa31029a3150cff50a7"
+              }
+            },
+            "openmp": {
+              "binary": "6e065ea9663dbc45483f435af123d5788a4e2313d120696733799c22c0640507",
+              "libraries": {
+                "libstdc++.so.6": "ff0825e113603c3866680d5d52216bc6d8eedf3a59f52a0aef67ff01994db128",
+                "libgomp.so.1": "d46f9225c1883039e8a6853e6d96ca1af11d034ce186a090952e4a7c8a7c2fdc",
+                "libgcc_s.so.1": "fc9d43b2f6c20e53b009238f767c5b949d202389e20de9e202ea684b4ba3729a",
+                "libc.so.6": "fd9f181227edf8dbfa188b23bb67266f54af7682955073d019144609f41a6536",
+                "libm.so.6": "5bbeccf498b31c0713a88328f042c34edc2a0f4763d9641d577c97ce7a5c969c",
+                "ld-linux-x86-64.so.2": "f2e3050a5df4f9888b4140f6031712250b4d5650a3374fa31029a3150cff50a7"
+              }
+            },
+            "mpi": {
+              "binary": "6a6e61fc6e6717bbb9595697c881047200544effdfd2e0944d90bc4497ac84d1",
+              "libraries": {
+                "libmpi.so.40": "27d2d690a5d1f971cf90e28e54e945519df7c1528a954ae4bfc8a436bfbb1982",
+                "libstdc++.so.6": "ff0825e113603c3866680d5d52216bc6d8eedf3a59f52a0aef67ff01994db128",
+                "libgomp.so.1": "d46f9225c1883039e8a6853e6d96ca1af11d034ce186a090952e4a7c8a7c2fdc",
+                "libgcc_s.so.1": "fc9d43b2f6c20e53b009238f767c5b949d202389e20de9e202ea684b4ba3729a",
+                "libc.so.6": "fd9f181227edf8dbfa188b23bb67266f54af7682955073d019144609f41a6536",
+                "libopen-rte.so.40": "69b31a92a4fb7e2f494a027a7d4dddff4e516aab5158827165e12730d7c0ff57",
+                "libopen-pal.so.40": "2a03b97563b724c6e42f853b90e2dc0619de3486628a7b065b74f7b30e5c35a1",
+                "libm.so.6": "5bbeccf498b31c0713a88328f042c34edc2a0f4763d9641d577c97ce7a5c969c",
+                "libhwloc.so.15": "2efe6e32d0d3454b2bce0d3b8cd437f48691475717be4b431f96bcc2d4d9bc54",
+                "ld-linux-x86-64.so.2": "f2e3050a5df4f9888b4140f6031712250b4d5650a3374fa31029a3150cff50a7",
+                "libz.so.1": "64c206f0146cc58bbddc4f22054436f4ff278f5a554aa3ce6921ddf7e9133370",
+                "libevent_core-2.1.so.7": "94c289998276a9b26cb7b8fa1c718d90329db6fdecac4dcace9ea788166ab1db",
+                "libevent_pthreads-2.1.so.7": "0983cb202718b142a38e4e2102862e0c03a26ee94b5f675cd7800735070d2152",
+                "libudev.so.1": "08b989e58a49b85468db9be8f5f915d756ae70865a291bb524bc87d9fedf6dda"
+              }
+            }
+          },
+          "shared_cpu_cap": "",
+          "rank_limit": 4,
+          "compiler": "11.4.0",
+          "flags": "-Iinclude -O2 -std=c++17 -Wall -Wextra -Wpedantic",
+          "launcher_mpi": "mpirun (Open MPI) 4.1.2",
+          "cpu_affinity": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "cpu_quota": null,
+          "cpu_logical": 4
+        },
+        "environment_hash": "4168866c4743401c4747b6273643de54fe4fcb771a04d5b90aef03bb2df47518",
+        "infrastructure_gaps": []
+      },
+      "ranks": [
+        {
+          "rank": 0.0,
+          "host": "ubuntu22",
+          "start_row": 0.0,
+          "rows": 1226.0,
+          "cols": 1452.0,
+          "cells": 1780152.0,
+          "threads": 1.0,
+          "steps": 1845.0,
+          "load_s": 0.028293197,
+          "prepare_s": 1.65176623,
+          "compute_s": 245.75902,
+          "halo_s": 0.0,
+          "gather_s": 0.298979059,
+          "write_s": 2.4772026,
+          "crossing_m3": 0.0,
+          "drain_comm_s": 0.0,
+          "road_controls": 6002.0,
+          "directed_arcs": 7167514.0,
+          "cross_rank_arcs": 0.0,
+          "role": "Proceso local",
+          "rss_kib": 778428,
+          "affinity": [
+            0,
+            1,
+            2,
+            3
+          ]
+        }
+      ],
+      "urban": {
+        "version": 1,
+        "segments": 4773,
+        "controls": 6002,
+        "links": 6813,
+        "requested_dt_s": 15,
+        "effective_dt_s": 0.9762896659596777,
+        "stable_dt_s": 1.220362082449597,
+        "substeps": 1845,
+        "simultaneous_m": 7604.462528267772,
+        "network": "c9ee2632d6f14283c94e93af87a221ef69c7f58f045c26edd371bbd1676367fc",
+        "geometry": "cccb5eea051eed4353bd83131ecf1e89967d7df98c339e29c9b3181003265536",
+        "terrain": "cd09093c2992d8a4b5bece44f76e289d3c78fc80cc263561636f6e10f3f364b1",
+        "osm": "3a925e646eac7df8395176b57b8e7dd1410d953f2de944753772cda5e9176881",
+        "mask": "8a64382e3255ab871cbe32e7127a429f8682bfcd157c41d398e2070fc7563446",
+        "graph": {
+          "segments": 4773,
+          "controls": 6002,
+          "links": 6813,
+          "contacts": 17304,
+          "restricted_contacts": 557,
+          "modified_faces": 10149,
+          "road_area_m2": 871804.6745228557
+        },
+        "total_length_m": 218735.4236736312,
+        "event_length_m": 9306.221574839354,
+        "event_segments": 231,
+        "max_depth_m": 0.573055343661657,
+        "max_duration_s": 1780.4035580536295
+      },
+      "simultaneous": null,
+      "last": {
+        "frame": 15.0,
+        "time_s": 1800.0,
+        "initial_m3": 0.0,
+        "rain_m3": 309311.9999999537,
+        "infiltration_m3": 61862.400000021735,
+        "external_m3": 0.0,
+        "boundary_m3": 0.0,
+        "stored_m3": 247449.59999999907,
+        "residual_m3": -6.708432920277119e-08,
+        "max_m": 1.7135283264210837,
+        "flood_m2": 988581.4992114892,
+        "mpi_crossing_m3": 0.0,
+        "source_budget": [
+          {
+            "frame": 15.0,
+            "source": 0.0,
+            "initial_m3": 0.0,
+            "rain_m3": 0.0,
+            "loss_m3": 0.0,
+            "boundary_m3": 0.0,
+            "stored_m3": 0.0,
+            "residual_m3": 0.0,
+            "max_cell_error_bound_m3": 0.0,
+            "drain_external_m3": 0.0
+          },
+          {
+            "frame": 15.0,
+            "source": 1.0,
+            "initial_m3": 0.0,
+            "rain_m3": 309311.9999999537,
+            "loss_m3": 61862.400000021735,
+            "boundary_m3": 0.0,
+            "stored_m3": 247449.59999999945,
+            "residual_m3": -6.746267899870872e-08,
+            "max_cell_error_bound_m3": 0.0,
+            "drain_external_m3": 0.0
+          },
+          {
+            "frame": 15.0,
+            "source": 2.0,
+            "initial_m3": 0.0,
+            "rain_m3": 0.0,
+            "loss_m3": 0.0,
+            "boundary_m3": 0.0,
+            "stored_m3": 0.0,
+            "residual_m3": 0.0,
+            "max_cell_error_bound_m3": 0.0,
+            "drain_external_m3": 0.0
+          },
+          {
+            "frame": 15.0,
+            "source": 3.0,
+            "initial_m3": 0.0,
+            "rain_m3": 0.0,
+            "loss_m3": 0.0,
+            "boundary_m3": 0.0,
+            "stored_m3": 0.0,
+            "residual_m3": 0.0,
+            "max_cell_error_bound_m3": 0.0,
+            "drain_external_m3": 0.0
+          }
+        ]
+      },
+      "max_mass_error": 6.955815479159355e-08,
+      "max_mass_rel": 2.2488023352344543e-13,
+      "max_source_error": [
+        0.0,
+        6.993650458753109e-08,
+        0.0,
+        0.0
+      ],
+      "final_sources": [
+        {
+          "frame": 15.0,
+          "source": 0.0,
+          "initial_m3": 0.0,
+          "rain_m3": 0.0,
+          "loss_m3": 0.0,
+          "boundary_m3": 0.0,
+          "stored_m3": 0.0,
+          "residual_m3": 0.0,
+          "max_cell_error_bound_m3": 0.0,
+          "drain_external_m3": 0.0
+        },
+        {
+          "frame": 15.0,
+          "source": 1.0,
+          "initial_m3": 0.0,
+          "rain_m3": 309311.9999999537,
+          "loss_m3": 61862.400000021735,
+          "boundary_m3": 0.0,
+          "stored_m3": 247449.59999999945,
+          "residual_m3": -6.746267899870872e-08,
+          "max_cell_error_bound_m3": 0.0,
+          "drain_external_m3": 0.0
+        },
+        {
+          "frame": 15.0,
+          "source": 2.0,
+          "initial_m3": 0.0,
+          "rain_m3": 0.0,
+          "loss_m3": 0.0,
+          "boundary_m3": 0.0,
+          "stored_m3": 0.0,
+          "residual_m3": 0.0,
+          "max_cell_error_bound_m3": 0.0,
+          "drain_external_m3": 0.0
+        },
+        {
+          "frame": 15.0,
+          "source": 3.0,
+          "initial_m3": 0.0,
+          "rain_m3": 0.0,
+          "loss_m3": 0.0,
+          "boundary_m3": 0.0,
+          "stored_m3": 0.0,
+          "residual_m3": 0.0,
+          "max_cell_error_bound_m3": 0.0,
+          "drain_external_m3": 0.0
+        }
+      ],
+      "work_hash_matches": true,
+      "output_inputs": {
+        "terrain.f32": "cd09093c2992d8a4b5bece44f76e289d3c78fc80cc263561636f6e10f3f364b1",
+        "regions.u8": "59578b7c22b4945b74017b7360ddc48ccdc9178a3e9088e78f75a967b3dc5ef3"
+      }
+    },
+    "81e55c": {
+      "id": "81e55c78937b4c2ebd59593b986bdeb8",
+      "created_at": "2026-12-11T02:20:44.811012+00:00",
+      "application_s": 256.3950389849997,
+      "scenario": {
+        "profile": "complete",
+        "rain_mm_h": 60.0,
+        "rain_minutes": 10.0,
+        "total_minutes": 30.0,
+        "loss_pct": 20.0,
+        "initial_m": 0.0,
+        "k": 1.0,
+        "dt_s": 15.0,
+        "save_s": 120,
+        "boundary": "free",
+        "stage_m": 0.0,
+        "domain": "yacuiba",
+        "mode": "openmp",
+        "ranks": 1,
+        "threads": 2,
+        "rain_region": "urban",
+        "vectors": true,
+        "transit": true,
+        "temporal": true,
+        "sources": true,
+        "images": true,
+        "urban": {
+          "width": 0.7,
+          "dv": 0.5,
+          "dx": 2.0,
+          "elevation": "length",
+          "limited_contacts": true,
+          "max_dt_s": 15.0
+        }
+      },
+      "grid": {
+        "crs": "EPSG:32720",
+        "affine": [
+          30.0,
+          0.0,
+          402840.0,
+          0.0,
+          -30.0,
+          7583700.0
+        ],
+        "rows": 1226,
+        "cols": 1452,
+        "cell_m": 30.0,
+        "valid_cells": 1780152,
+        "source": "https://opentopography.s3.sdsc.edu/raster/ANADEM/ANADEM_be/anadem_v1_compressed_COG.tif",
+        "terrain_dtype": "<f4",
+        "nodata": "NaN",
+        "depth_unit": "m",
+        "domain": "yacuiba",
+        "terrain_sha256": "cd09093c2992d8a4b5bece44f76e289d3c78fc80cc263561636f6e10f3f364b1"
+      },
+      "performance": {
+        "scope": "windows-max-v1",
+        "kernel_s": 244.3581898399989,
+        "engine_s": 253.91923455799952,
+        "resources": 2,
+        "requested": 2,
+        "oversubscribed": false,
+        "topology_verified": true,
+        "hosts": [
+          "ubuntu22"
+        ],
+        "build": {
+          "source": "25ac2ab57f2ea84adf5752f7f45f023831a33f24bbe2071f21438ae3dedaf05c",
+          "compiler": "11.4.0",
+          "flags": "-Iinclude -O2 -std=c++17 -Wall -Wextra -Wpedantic"
+        },
+        "binary_sha256": "1fcd6213f86dd5f3d6400845c8842f4ba8d07d1517ede29e6f659432ccf2725f",
+        "work": {
+          "profile": "complete",
+          "rain_mm_h": 60.0,
+          "rain_minutes": 10.0,
+          "total_minutes": 30.0,
+          "loss_pct": 20.0,
+          "initial_m": 0.0,
+          "k": 1.0,
+          "dt_s": 15.0,
+          "save_s": 120,
+          "boundary": "free",
+          "domain": "yacuiba",
+          "rain_region": "urban",
+          "vectors": true,
+          "transit": true,
+          "temporal": true,
+          "sources": true,
+          "images": true,
+          "urban": {
+            "width": 0.7,
+            "dv": 0.5,
+            "dx": 2.0,
+            "elevation": "length",
+            "limited_contacts": true,
+            "max_dt_s": 15.0
+          },
+          "urban_input": {
+            "network": "c9ee2632d6f14283c94e93af87a221ef69c7f58f045c26edd371bbd1676367fc",
+            "geometry": "cccb5eea051eed4353bd83131ecf1e89967d7df98c339e29c9b3181003265536",
+            "mask": "8a64382e3255ab871cbe32e7127a429f8682bfcd157c41d398e2070fc7563446",
+            "terrain": "cd09093c2992d8a4b5bece44f76e289d3c78fc80cc263561636f6e10f3f364b1",
+            "effective_dt_s": 0.9762896659596777,
+            "stable_dt_s": 1.220362082449597,
+            "substeps": 1845
+          },
+          "engine_source": "25ac2ab57f2ea84adf5752f7f45f023831a33f24bbe2071f21438ae3dedaf05c",
+          "grid": {
+            "rows": 1226,
+            "cols": 1452,
+            "cell_m": 30.0,
+            "affine": [
+              30.0,
+              0.0,
+              402840.0,
+              0.0,
+              -30.0,
+              7583700.0
+            ],
+            "crs": "EPSG:32720"
+          },
+          "terrain": "cd09093c2992d8a4b5bece44f76e289d3c78fc80cc263561636f6e10f3f364b1",
+          "rain_mask": "59578b7c22b4945b74017b7360ddc48ccdc9178a3e9088e78f75a967b3dc5ef3",
+          "aoi_mask": null,
+          "aoi_ring": [
+            [
+              -63.735,
+              -22.068
+            ],
+            [
+              -63.625,
+              -22.068
+            ],
+            [
+              -63.625,
+              -21.947
+            ],
+            [
+              -63.735,
+              -21.947
+            ],
+            [
+              -63.735,
+              -22.068
+            ]
+          ],
+          "threshold_m": 0.05,
+          "steps": 1845.0,
+          "frames_s": [
+            0.0,
+            120.08362891304036,
+            240.16725782608071,
+            360.2508867391211,
+            480.33451565216143,
+            600.0,
+            720.0836289130403,
+            840.1672578260807,
+            960.2508867391211,
+            1080.3345156521614,
+            1200.4181445652018,
+            1320.5017734782423,
+            1440.5854023912825,
+            1560.6690313043227,
+            1680.7526602173632,
+            1800.0
+          ],
+          "drainage_geometry": null,
+          "drainage_capacity": null,
+          "drainage_outlet": null,
+          "drainage_contract": null
+        },
+        "scenario_hash": "069ed4fa755edd950e0a4b3288f474e8c91f2b0a8935770fd1f178604bd7cafd",
+        "deployment": "native",
+        "nodes": [],
+        "placement_policy": "local-disjoint-ranks-v1",
+        "environment": {
+          "service_host": "ubuntu22",
+          "kernel": "6.8.0-149-generic",
+          "machine": "x86_64",
+          "cpu_model": "Intel(R) Core(TM) i5-8265U CPU @ 1.60GHz",
+          "deployment": "native",
+          "cpu_budget": 4,
+          "threading_environment": {},
+          "schema": "experiment-v1",
+          "nodes": {
+            "ubuntu22": {
+              "slots": 4,
+              "logical_cpus": 4,
+              "node_cpus": 4,
+              "threads_limit": 4,
+              "affinity": [
+                0,
+                1,
+                2,
+                3
+              ],
+              "cpu_quota": null,
+              "memory_limit": null,
+              "memory_total": 8327430144,
+              "mpi_version": "mpirun (Open MPI) 4.1.2",
+              "boot_fingerprint": "de3feeb01dea5b02085a65860cbe526eefd9a326e4f7f4533050b5d3d2190b23",
+              "machine": "x86_64",
+              "kernel": "6.8.0-149-generic",
+              "cpu_model": "Intel(R) Core(TM) i5-8265U CPU @ 1.60GHz",
+              "threading_environment": {},
+              "host": "ubuntu22",
+              "runtime": {
+                "binary": "b2432bb30e062826e487f02772e4028c86ab2706e032ec56d1edb6189ed79e9b",
+                "libraries": {
+                  "libmpi.so.40": "27d2d690a5d1f971cf90e28e54e945519df7c1528a954ae4bfc8a436bfbb1982",
+                  "libstdc++.so.6": "ff0825e113603c3866680d5d52216bc6d8eedf3a59f52a0aef67ff01994db128",
+                  "libgomp.so.1": "d46f9225c1883039e8a6853e6d96ca1af11d034ce186a090952e4a7c8a7c2fdc",
+                  "libgcc_s.so.1": "fc9d43b2f6c20e53b009238f767c5b949d202389e20de9e202ea684b4ba3729a",
+                  "libc.so.6": "fd9f181227edf8dbfa188b23bb67266f54af7682955073d019144609f41a6536",
+                  "libopen-rte.so.40": "69b31a92a4fb7e2f494a027a7d4dddff4e516aab5158827165e12730d7c0ff57",
+                  "libopen-pal.so.40": "2a03b97563b724c6e42f853b90e2dc0619de3486628a7b065b74f7b30e5c35a1",
+                  "libm.so.6": "5bbeccf498b31c0713a88328f042c34edc2a0f4763d9641d577c97ce7a5c969c",
+                  "libhwloc.so.15": "2efe6e32d0d3454b2bce0d3b8cd437f48691475717be4b431f96bcc2d4d9bc54",
+                  "ld-linux-x86-64.so.2": "f2e3050a5df4f9888b4140f6031712250b4d5650a3374fa31029a3150cff50a7",
+                  "libz.so.1": "64c206f0146cc58bbddc4f22054436f4ff278f5a554aa3ce6921ddf7e9133370",
+                  "libevent_core-2.1.so.7": "94c289998276a9b26cb7b8fa1c718d90329db6fdecac4dcace9ea788166ab1db",
+                  "libevent_pthreads-2.1.so.7": "0983cb202718b142a38e4e2102862e0c03a26ee94b5f675cd7800735070d2152",
+                  "libudev.so.1": "08b989e58a49b85468db9be8f5f915d756ae70865a291bb524bc87d9fedf6dda"
+                }
+              }
+            }
+          },
+          "engines": {
+            "sequential": {
+              "binary": "48e0f8f078c0b739e78510a9bc0e3f1eb05f406e0801042007199d5c51c4a85d",
+              "libraries": {
+                "libstdc++.so.6": "ff0825e113603c3866680d5d52216bc6d8eedf3a59f52a0aef67ff01994db128",
+                "libgcc_s.so.1": "fc9d43b2f6c20e53b009238f767c5b949d202389e20de9e202ea684b4ba3729a",
+                "libc.so.6": "fd9f181227edf8dbfa188b23bb67266f54af7682955073d019144609f41a6536",
+                "libm.so.6": "5bbeccf498b31c0713a88328f042c34edc2a0f4763d9641d577c97ce7a5c969c",
+                "ld-linux-x86-64.so.2": "f2e3050a5df4f9888b4140f6031712250b4d5650a3374fa31029a3150cff50a7"
+              }
+            },
+            "openmp": {
+              "binary": "1fcd6213f86dd5f3d6400845c8842f4ba8d07d1517ede29e6f659432ccf2725f",
+              "libraries": {
+                "libstdc++.so.6": "ff0825e113603c3866680d5d52216bc6d8eedf3a59f52a0aef67ff01994db128",
+                "libgomp.so.1": "d46f9225c1883039e8a6853e6d96ca1af11d034ce186a090952e4a7c8a7c2fdc",
+                "libgcc_s.so.1": "fc9d43b2f6c20e53b009238f767c5b949d202389e20de9e202ea684b4ba3729a",
+                "libc.so.6": "fd9f181227edf8dbfa188b23bb67266f54af7682955073d019144609f41a6536",
+                "libm.so.6": "5bbeccf498b31c0713a88328f042c34edc2a0f4763d9641d577c97ce7a5c969c",
+                "ld-linux-x86-64.so.2": "f2e3050a5df4f9888b4140f6031712250b4d5650a3374fa31029a3150cff50a7"
+              }
+            },
+            "mpi": {
+              "binary": "b2432bb30e062826e487f02772e4028c86ab2706e032ec56d1edb6189ed79e9b",
+              "libraries": {
+                "libmpi.so.40": "27d2d690a5d1f971cf90e28e54e945519df7c1528a954ae4bfc8a436bfbb1982",
+                "libstdc++.so.6": "ff0825e113603c3866680d5d52216bc6d8eedf3a59f52a0aef67ff01994db128",
+                "libgomp.so.1": "d46f9225c1883039e8a6853e6d96ca1af11d034ce186a090952e4a7c8a7c2fdc",
+                "libgcc_s.so.1": "fc9d43b2f6c20e53b009238f767c5b949d202389e20de9e202ea684b4ba3729a",
+                "libc.so.6": "fd9f181227edf8dbfa188b23bb67266f54af7682955073d019144609f41a6536",
+                "libopen-rte.so.40": "69b31a92a4fb7e2f494a027a7d4dddff4e516aab5158827165e12730d7c0ff57",
+                "libopen-pal.so.40": "2a03b97563b724c6e42f853b90e2dc0619de3486628a7b065b74f7b30e5c35a1",
+                "libm.so.6": "5bbeccf498b31c0713a88328f042c34edc2a0f4763d9641d577c97ce7a5c969c",
+                "libhwloc.so.15": "2efe6e32d0d3454b2bce0d3b8cd437f48691475717be4b431f96bcc2d4d9bc54",
+                "ld-linux-x86-64.so.2": "f2e3050a5df4f9888b4140f6031712250b4d5650a3374fa31029a3150cff50a7",
+                "libz.so.1": "64c206f0146cc58bbddc4f22054436f4ff278f5a554aa3ce6921ddf7e9133370",
+                "libevent_core-2.1.so.7": "94c289998276a9b26cb7b8fa1c718d90329db6fdecac4dcace9ea788166ab1db",
+                "libevent_pthreads-2.1.so.7": "0983cb202718b142a38e4e2102862e0c03a26ee94b5f675cd7800735070d2152",
+                "libudev.so.1": "08b989e58a49b85468db9be8f5f915d756ae70865a291bb524bc87d9fedf6dda"
+              }
+            }
+          },
+          "shared_cpu_cap": "",
+          "rank_limit": 4,
+          "compiler": "11.4.0",
+          "flags": "-Iinclude -O2 -std=c++17 -Wall -Wextra -Wpedantic",
+          "launcher_mpi": "mpirun (Open MPI) 4.1.2",
+          "cpu_affinity": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "cpu_quota": null,
+          "cpu_logical": 4
+        },
+        "environment_hash": "6be5ee3425bb8f9ade5399c85e008de683ec8ce6a6188885d317fca14b75c431",
+        "infrastructure_gaps": []
+      },
+      "ranks": [
+        {
+          "rank": 0.0,
+          "host": "ubuntu22",
+          "start_row": 0.0,
+          "rows": 1226.0,
+          "cols": 1452.0,
+          "cells": 1780152.0,
+          "threads": 2.0,
+          "steps": 1845.0,
+          "load_s": 0.026421074,
+          "prepare_s": 3.51262186,
+          "compute_s": 244.357215,
+          "halo_s": 0.0,
+          "gather_s": 0.461929448,
+          "write_s": 4.45253181,
+          "crossing_m3": 0.0,
+          "drain_comm_s": 0.0,
+          "road_controls": 6002.0,
+          "directed_arcs": 7167514.0,
+          "cross_rank_arcs": 0.0,
+          "role": "Proceso local",
+          "rss_kib": 778580,
+          "affinity": [
+            0,
+            1,
+            2,
+            3
+          ]
+        }
+      ],
+      "urban": {
+        "version": 1,
+        "segments": 4773,
+        "controls": 6002,
+        "links": 6813,
+        "requested_dt_s": 15,
+        "effective_dt_s": 0.9762896659596777,
+        "stable_dt_s": 1.220362082449597,
+        "substeps": 1845,
+        "simultaneous_m": 7604.462528267772,
+        "network": "c9ee2632d6f14283c94e93af87a221ef69c7f58f045c26edd371bbd1676367fc",
+        "geometry": "cccb5eea051eed4353bd83131ecf1e89967d7df98c339e29c9b3181003265536",
+        "terrain": "cd09093c2992d8a4b5bece44f76e289d3c78fc80cc263561636f6e10f3f364b1",
+        "osm": "3a925e646eac7df8395176b57b8e7dd1410d953f2de944753772cda5e9176881",
+        "mask": "8a64382e3255ab871cbe32e7127a429f8682bfcd157c41d398e2070fc7563446",
+        "graph": {
+          "segments": 4773,
+          "controls": 6002,
+          "links": 6813,
+          "contacts": 17304,
+          "restricted_contacts": 557,
+          "modified_faces": 10149,
+          "road_area_m2": 871804.6745228557
+        },
+        "total_length_m": 218735.4236736312,
+        "event_length_m": 9306.221574839354,
+        "event_segments": 231,
+        "max_depth_m": 0.573055343661657,
+        "max_duration_s": 1780.4035580536295
+      },
+      "simultaneous": null,
+      "last": {
+        "frame": 15.0,
+        "time_s": 1800.0,
+        "initial_m3": 0.0,
+        "rain_m3": 309311.9999999601,
+        "infiltration_m3": 61862.39999999603,
+        "external_m3": 0.0,
+        "boundary_m3": 0.0,
+        "stored_m3": 247449.59999999907,
+        "residual_m3": -3.498280420899391e-08,
+        "max_m": 1.7135283264210837,
+        "flood_m2": 988581.4992114892,
+        "mpi_crossing_m3": 0.0,
+        "source_budget": [
+          {
+            "frame": 15.0,
+            "source": 0.0,
+            "initial_m3": 0.0,
+            "rain_m3": 0.0,
+            "loss_m3": 0.0,
+            "boundary_m3": 0.0,
+            "stored_m3": 0.0,
+            "residual_m3": 0.0,
+            "max_cell_error_bound_m3": 0.0,
+            "drain_external_m3": 0.0
+          },
+          {
+            "frame": 15.0,
+            "source": 1.0,
+            "initial_m3": 0.0,
+            "rain_m3": 309311.9999999601,
+            "loss_m3": 61862.39999999603,
+            "boundary_m3": 0.0,
+            "stored_m3": 247449.59999999945,
+            "residual_m3": -3.536115400493145e-08,
+            "max_cell_error_bound_m3": 0.0,
+            "drain_external_m3": 0.0
+          },
+          {
+            "frame": 15.0,
+            "source": 2.0,
+            "initial_m3": 0.0,
+            "rain_m3": 0.0,
+            "loss_m3": 0.0,
+            "boundary_m3": 0.0,
+            "stored_m3": 0.0,
+            "residual_m3": 0.0,
+            "max_cell_error_bound_m3": 0.0,
+            "drain_external_m3": 0.0
+          },
+          {
+            "frame": 15.0,
+            "source": 3.0,
+            "initial_m3": 0.0,
+            "rain_m3": 0.0,
+            "loss_m3": 0.0,
+            "boundary_m3": 0.0,
+            "stored_m3": 0.0,
+            "residual_m3": 0.0,
+            "max_cell_error_bound_m3": 0.0,
+            "drain_external_m3": 0.0
+          }
+        ]
+      },
+      "max_mass_error": 3.7456629797816277e-08,
+      "max_mass_rel": 1.2599567086810876e-13,
+      "max_source_error": [
+        0.0,
+        3.7834979593753815e-08,
+        0.0,
+        0.0
+      ],
+      "final_sources": [
+        {
+          "frame": 15.0,
+          "source": 0.0,
+          "initial_m3": 0.0,
+          "rain_m3": 0.0,
+          "loss_m3": 0.0,
+          "boundary_m3": 0.0,
+          "stored_m3": 0.0,
+          "residual_m3": 0.0,
+          "max_cell_error_bound_m3": 0.0,
+          "drain_external_m3": 0.0
+        },
+        {
+          "frame": 15.0,
+          "source": 1.0,
+          "initial_m3": 0.0,
+          "rain_m3": 309311.9999999601,
+          "loss_m3": 61862.39999999603,
+          "boundary_m3": 0.0,
+          "stored_m3": 247449.59999999945,
+          "residual_m3": -3.536115400493145e-08,
+          "max_cell_error_bound_m3": 0.0,
+          "drain_external_m3": 0.0
+        },
+        {
+          "frame": 15.0,
+          "source": 2.0,
+          "initial_m3": 0.0,
+          "rain_m3": 0.0,
+          "loss_m3": 0.0,
+          "boundary_m3": 0.0,
+          "stored_m3": 0.0,
+          "residual_m3": 0.0,
+          "max_cell_error_bound_m3": 0.0,
+          "drain_external_m3": 0.0
+        },
+        {
+          "frame": 15.0,
+          "source": 3.0,
+          "initial_m3": 0.0,
+          "rain_m3": 0.0,
+          "loss_m3": 0.0,
+          "boundary_m3": 0.0,
+          "stored_m3": 0.0,
+          "residual_m3": 0.0,
+          "max_cell_error_bound_m3": 0.0,
+          "drain_external_m3": 0.0
+        }
+      ],
+      "work_hash_matches": true,
+      "output_inputs": {
+        "terrain.f32": "cd09093c2992d8a4b5bece44f76e289d3c78fc80cc263561636f6e10f3f364b1",
+        "regions.u8": "59578b7c22b4945b74017b7360ddc48ccdc9178a3e9088e78f75a967b3dc5ef3"
+      }
+    },
+    "5f0c3b": {
+      "id": "5f0c3b54dcc84cf6af211f2c772f3a80",
+      "created_at": "2026-12-11T02:25:45.366415+00:00",
+      "application_s": 246.1336587099995,
+      "scenario": {
+        "profile": "complete",
+        "rain_mm_h": 60.0,
+        "rain_minutes": 10.0,
+        "total_minutes": 30.0,
+        "loss_pct": 20.0,
+        "initial_m": 0.0,
+        "k": 1.0,
+        "dt_s": 15.0,
+        "save_s": 120,
+        "boundary": "free",
+        "stage_m": 0.0,
+        "domain": "yacuiba",
+        "mode": "mpi",
+        "ranks": 3,
+        "threads": 1,
+        "rain_region": "urban",
+        "vectors": true,
+        "transit": true,
+        "temporal": true,
+        "sources": true,
+        "images": true,
+        "urban": {
+          "width": 0.7,
+          "dv": 0.5,
+          "dx": 2.0,
+          "elevation": "length",
+          "limited_contacts": true,
+          "max_dt_s": 15.0
+        }
+      },
+      "grid": {
+        "crs": "EPSG:32720",
+        "affine": [
+          30.0,
+          0.0,
+          402840.0,
+          0.0,
+          -30.0,
+          7583700.0
+        ],
+        "rows": 1226,
+        "cols": 1452,
+        "cell_m": 30.0,
+        "valid_cells": 1780152,
+        "source": "https://opentopography.s3.sdsc.edu/raster/ANADEM/ANADEM_be/anadem_v1_compressed_COG.tif",
+        "terrain_dtype": "<f4",
+        "nodata": "NaN",
+        "depth_unit": "m",
+        "domain": "yacuiba",
+        "terrain_sha256": "cd09093c2992d8a4b5bece44f76e289d3c78fc80cc263561636f6e10f3f364b1"
+      },
+      "performance": {
+        "scope": "windows-max-v1",
+        "kernel_s": 232.02617132199998,
+        "engine_s": 238.822506126,
+        "resources": 3,
+        "requested": 3,
+        "oversubscribed": false,
+        "topology_verified": true,
+        "hosts": [
+          "ubuntu22"
+        ],
+        "build": {
+          "source": "25ac2ab57f2ea84adf5752f7f45f023831a33f24bbe2071f21438ae3dedaf05c",
+          "compiler": "11.4.0",
+          "flags": "-Iinclude -O2 -std=c++17 -Wall -Wextra -Wpedantic"
+        },
+        "binary_sha256": "b2432bb30e062826e487f02772e4028c86ab2706e032ec56d1edb6189ed79e9b",
+        "work": {
+          "profile": "complete",
+          "rain_mm_h": 60.0,
+          "rain_minutes": 10.0,
+          "total_minutes": 30.0,
+          "loss_pct": 20.0,
+          "initial_m": 0.0,
+          "k": 1.0,
+          "dt_s": 15.0,
+          "save_s": 120,
+          "boundary": "free",
+          "domain": "yacuiba",
+          "rain_region": "urban",
+          "vectors": true,
+          "transit": true,
+          "temporal": true,
+          "sources": true,
+          "images": true,
+          "urban": {
+            "width": 0.7,
+            "dv": 0.5,
+            "dx": 2.0,
+            "elevation": "length",
+            "limited_contacts": true,
+            "max_dt_s": 15.0
+          },
+          "urban_input": {
+            "network": "c9ee2632d6f14283c94e93af87a221ef69c7f58f045c26edd371bbd1676367fc",
+            "geometry": "cccb5eea051eed4353bd83131ecf1e89967d7df98c339e29c9b3181003265536",
+            "mask": "8a64382e3255ab871cbe32e7127a429f8682bfcd157c41d398e2070fc7563446",
+            "terrain": "cd09093c2992d8a4b5bece44f76e289d3c78fc80cc263561636f6e10f3f364b1",
+            "effective_dt_s": 0.9762896659596777,
+            "stable_dt_s": 1.220362082449597,
+            "substeps": 1845
+          },
+          "engine_source": "25ac2ab57f2ea84adf5752f7f45f023831a33f24bbe2071f21438ae3dedaf05c",
+          "grid": {
+            "rows": 1226,
+            "cols": 1452,
+            "cell_m": 30.0,
+            "affine": [
+              30.0,
+              0.0,
+              402840.0,
+              0.0,
+              -30.0,
+              7583700.0
+            ],
+            "crs": "EPSG:32720"
+          },
+          "terrain": "cd09093c2992d8a4b5bece44f76e289d3c78fc80cc263561636f6e10f3f364b1",
+          "rain_mask": "59578b7c22b4945b74017b7360ddc48ccdc9178a3e9088e78f75a967b3dc5ef3",
+          "aoi_mask": null,
+          "aoi_ring": [
+            [
+              -63.735,
+              -22.068
+            ],
+            [
+              -63.625,
+              -22.068
+            ],
+            [
+              -63.625,
+              -21.947
+            ],
+            [
+              -63.735,
+              -21.947
+            ],
+            [
+              -63.735,
+              -22.068
+            ]
+          ],
+          "threshold_m": 0.05,
+          "steps": 1845.0,
+          "frames_s": [
+            0.0,
+            120.08362891304036,
+            240.16725782608071,
+            360.2508867391211,
+            480.33451565216143,
+            600.0,
+            720.0836289130403,
+            840.1672578260807,
+            960.2508867391211,
+            1080.3345156521614,
+            1200.4181445652018,
+            1320.5017734782423,
+            1440.5854023912825,
+            1560.6690313043227,
+            1680.7526602173632,
+            1800.0
+          ],
+          "drainage_geometry": null,
+          "drainage_capacity": null,
+          "drainage_outlet": null,
+          "drainage_contract": null
+        },
+        "scenario_hash": "069ed4fa755edd950e0a4b3288f474e8c91f2b0a8935770fd1f178604bd7cafd",
+        "deployment": "native",
+        "nodes": [],
+        "placement_policy": "local-disjoint-ranks-v1",
+        "environment": {
+          "service_host": "ubuntu22",
+          "kernel": "6.8.0-149-generic",
+          "machine": "x86_64",
+          "cpu_model": "Intel(R) Core(TM) i5-8265U CPU @ 1.60GHz",
+          "deployment": "native",
+          "cpu_budget": 4,
+          "threading_environment": {},
+          "schema": "experiment-v1",
+          "nodes": {
+            "ubuntu22": {
+              "slots": 4,
+              "logical_cpus": 4,
+              "node_cpus": 4,
+              "threads_limit": 4,
+              "affinity": [
+                0,
+                1,
+                2,
+                3
+              ],
+              "cpu_quota": null,
+              "memory_limit": null,
+              "memory_total": 8327430144,
+              "mpi_version": "mpirun (Open MPI) 4.1.2",
+              "boot_fingerprint": "de3feeb01dea5b02085a65860cbe526eefd9a326e4f7f4533050b5d3d2190b23",
+              "machine": "x86_64",
+              "kernel": "6.8.0-149-generic",
+              "cpu_model": "Intel(R) Core(TM) i5-8265U CPU @ 1.60GHz",
+              "threading_environment": {},
+              "host": "ubuntu22",
+              "runtime": {
+                "binary": "b2432bb30e062826e487f02772e4028c86ab2706e032ec56d1edb6189ed79e9b",
+                "libraries": {
+                  "libmpi.so.40": "27d2d690a5d1f971cf90e28e54e945519df7c1528a954ae4bfc8a436bfbb1982",
+                  "libstdc++.so.6": "ff0825e113603c3866680d5d52216bc6d8eedf3a59f52a0aef67ff01994db128",
+                  "libgomp.so.1": "d46f9225c1883039e8a6853e6d96ca1af11d034ce186a090952e4a7c8a7c2fdc",
+                  "libgcc_s.so.1": "fc9d43b2f6c20e53b009238f767c5b949d202389e20de9e202ea684b4ba3729a",
+                  "libc.so.6": "fd9f181227edf8dbfa188b23bb67266f54af7682955073d019144609f41a6536",
+                  "libopen-rte.so.40": "69b31a92a4fb7e2f494a027a7d4dddff4e516aab5158827165e12730d7c0ff57",
+                  "libopen-pal.so.40": "2a03b97563b724c6e42f853b90e2dc0619de3486628a7b065b74f7b30e5c35a1",
+                  "libm.so.6": "5bbeccf498b31c0713a88328f042c34edc2a0f4763d9641d577c97ce7a5c969c",
+                  "libhwloc.so.15": "2efe6e32d0d3454b2bce0d3b8cd437f48691475717be4b431f96bcc2d4d9bc54",
+                  "ld-linux-x86-64.so.2": "f2e3050a5df4f9888b4140f6031712250b4d5650a3374fa31029a3150cff50a7",
+                  "libz.so.1": "64c206f0146cc58bbddc4f22054436f4ff278f5a554aa3ce6921ddf7e9133370",
+                  "libevent_core-2.1.so.7": "94c289998276a9b26cb7b8fa1c718d90329db6fdecac4dcace9ea788166ab1db",
+                  "libevent_pthreads-2.1.so.7": "0983cb202718b142a38e4e2102862e0c03a26ee94b5f675cd7800735070d2152",
+                  "libudev.so.1": "08b989e58a49b85468db9be8f5f915d756ae70865a291bb524bc87d9fedf6dda"
+                }
+              }
+            }
+          },
+          "engines": {
+            "sequential": {
+              "binary": "48e0f8f078c0b739e78510a9bc0e3f1eb05f406e0801042007199d5c51c4a85d",
+              "libraries": {
+                "libstdc++.so.6": "ff0825e113603c3866680d5d52216bc6d8eedf3a59f52a0aef67ff01994db128",
+                "libgcc_s.so.1": "fc9d43b2f6c20e53b009238f767c5b949d202389e20de9e202ea684b4ba3729a",
+                "libc.so.6": "fd9f181227edf8dbfa188b23bb67266f54af7682955073d019144609f41a6536",
+                "libm.so.6": "5bbeccf498b31c0713a88328f042c34edc2a0f4763d9641d577c97ce7a5c969c",
+                "ld-linux-x86-64.so.2": "f2e3050a5df4f9888b4140f6031712250b4d5650a3374fa31029a3150cff50a7"
+              }
+            },
+            "openmp": {
+              "binary": "1fcd6213f86dd5f3d6400845c8842f4ba8d07d1517ede29e6f659432ccf2725f",
+              "libraries": {
+                "libstdc++.so.6": "ff0825e113603c3866680d5d52216bc6d8eedf3a59f52a0aef67ff01994db128",
+                "libgomp.so.1": "d46f9225c1883039e8a6853e6d96ca1af11d034ce186a090952e4a7c8a7c2fdc",
+                "libgcc_s.so.1": "fc9d43b2f6c20e53b009238f767c5b949d202389e20de9e202ea684b4ba3729a",
+                "libc.so.6": "fd9f181227edf8dbfa188b23bb67266f54af7682955073d019144609f41a6536",
+                "libm.so.6": "5bbeccf498b31c0713a88328f042c34edc2a0f4763d9641d577c97ce7a5c969c",
+                "ld-linux-x86-64.so.2": "f2e3050a5df4f9888b4140f6031712250b4d5650a3374fa31029a3150cff50a7"
+              }
+            },
+            "mpi": {
+              "binary": "b2432bb30e062826e487f02772e4028c86ab2706e032ec56d1edb6189ed79e9b",
+              "libraries": {
+                "libmpi.so.40": "27d2d690a5d1f971cf90e28e54e945519df7c1528a954ae4bfc8a436bfbb1982",
+                "libstdc++.so.6": "ff0825e113603c3866680d5d52216bc6d8eedf3a59f52a0aef67ff01994db128",
+                "libgomp.so.1": "d46f9225c1883039e8a6853e6d96ca1af11d034ce186a090952e4a7c8a7c2fdc",
+                "libgcc_s.so.1": "fc9d43b2f6c20e53b009238f767c5b949d202389e20de9e202ea684b4ba3729a",
+                "libc.so.6": "fd9f181227edf8dbfa188b23bb67266f54af7682955073d019144609f41a6536",
+                "libopen-rte.so.40": "69b31a92a4fb7e2f494a027a7d4dddff4e516aab5158827165e12730d7c0ff57",
+                "libopen-pal.so.40": "2a03b97563b724c6e42f853b90e2dc0619de3486628a7b065b74f7b30e5c35a1",
+                "libm.so.6": "5bbeccf498b31c0713a88328f042c34edc2a0f4763d9641d577c97ce7a5c969c",
+                "libhwloc.so.15": "2efe6e32d0d3454b2bce0d3b8cd437f48691475717be4b431f96bcc2d4d9bc54",
+                "ld-linux-x86-64.so.2": "f2e3050a5df4f9888b4140f6031712250b4d5650a3374fa31029a3150cff50a7",
+                "libz.so.1": "64c206f0146cc58bbddc4f22054436f4ff278f5a554aa3ce6921ddf7e9133370",
+                "libevent_core-2.1.so.7": "94c289998276a9b26cb7b8fa1c718d90329db6fdecac4dcace9ea788166ab1db",
+                "libevent_pthreads-2.1.so.7": "0983cb202718b142a38e4e2102862e0c03a26ee94b5f675cd7800735070d2152",
+                "libudev.so.1": "08b989e58a49b85468db9be8f5f915d756ae70865a291bb524bc87d9fedf6dda"
+              }
+            }
+          },
+          "shared_cpu_cap": "",
+          "rank_limit": 4,
+          "compiler": "11.4.0",
+          "flags": "-Iinclude -O2 -std=c++17 -Wall -Wextra -Wpedantic",
+          "launcher_mpi": "mpirun (Open MPI) 4.1.2",
+          "cpu_affinity": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "cpu_quota": null,
+          "cpu_logical": 4
+        },
+        "environment_hash": "6be5ee3425bb8f9ade5399c85e008de683ec8ce6a6188885d317fca14b75c431",
+        "infrastructure_gaps": []
+      },
+      "ranks": [
+        {
+          "rank": 0.0,
+          "host": "ubuntu22",
+          "start_row": 0.0,
+          "rows": 409.0,
+          "cols": 1452.0,
+          "cells": 593868.0,
+          "threads": 1.0,
+          "steps": 1845.0,
+          "load_s": 0.025438103,
+          "prepare_s": 1.16274084,
+          "compute_s": 217.040321,
+          "halo_s": 14.985235,
+          "gather_s": 0.776914842,
+          "write_s": 4.0408919,
+          "crossing_m3": 0.0,
+          "drain_comm_s": 0.0,
+          "road_controls": 0.0,
+          "directed_arcs": 2375472.0,
+          "cross_rank_arcs": 1452.0,
+          "role": "Master",
+          "rss_kib": 323072,
+          "affinity": [
+            0
+          ]
+        },
+        {
+          "rank": 1.0,
+          "host": "ubuntu22",
+          "start_row": 409.0,
+          "rows": 409.0,
+          "cols": 1452.0,
+          "cells": 593868.0,
+          "threads": 1.0,
+          "steps": 1845.0,
+          "load_s": 0.0,
+          "prepare_s": 1.25939941,
+          "compute_s": 205.551218,
+          "halo_s": 26.4313692,
+          "gather_s": 4.38441505,
+          "write_s": 0.0,
+          "crossing_m3": 0.0,
+          "drain_comm_s": 0.0,
+          "road_controls": 6002.0,
+          "directed_arcs": 2422378.0,
+          "cross_rank_arcs": 2904.0,
+          "role": "Worker 1",
+          "rss_kib": 266528,
+          "affinity": [
+            1
+          ]
+        },
+        {
+          "rank": 2.0,
+          "host": "ubuntu22",
+          "start_row": 818.0,
+          "rows": 408.0,
+          "cols": 1452.0,
+          "cells": 592416.0,
+          "threads": 1.0,
+          "steps": 1845.0,
+          "load_s": 0.0,
+          "prepare_s": 1.25035225,
+          "compute_s": 193.201389,
+          "halo_s": 38.6344244,
+          "gather_s": 4.55624506,
+          "write_s": 0.0,
+          "crossing_m3": 0.0,
+          "drain_comm_s": 0.0,
+          "road_controls": 0.0,
+          "directed_arcs": 2369664.0,
+          "cross_rank_arcs": 1452.0,
+          "role": "Worker 2",
+          "rss_kib": 259764,
+          "affinity": [
+            2
+          ]
+        }
+      ],
+      "urban": {
+        "version": 1,
+        "segments": 4773,
+        "controls": 6002,
+        "links": 6813,
+        "requested_dt_s": 15,
+        "effective_dt_s": 0.9762896659596777,
+        "stable_dt_s": 1.220362082449597,
+        "substeps": 1845,
+        "simultaneous_m": 7604.462528267772,
+        "network": "c9ee2632d6f14283c94e93af87a221ef69c7f58f045c26edd371bbd1676367fc",
+        "geometry": "cccb5eea051eed4353bd83131ecf1e89967d7df98c339e29c9b3181003265536",
+        "terrain": "cd09093c2992d8a4b5bece44f76e289d3c78fc80cc263561636f6e10f3f364b1",
+        "osm": "3a925e646eac7df8395176b57b8e7dd1410d953f2de944753772cda5e9176881",
+        "mask": "8a64382e3255ab871cbe32e7127a429f8682bfcd157c41d398e2070fc7563446",
+        "graph": {
+          "segments": 4773,
+          "controls": 6002,
+          "links": 6813,
+          "contacts": 17304,
+          "restricted_contacts": 557,
+          "modified_faces": 10149,
+          "road_area_m2": 871804.6745228557
+        },
+        "total_length_m": 218735.4236736312,
+        "event_length_m": 9306.221574839354,
+        "event_segments": 231,
+        "max_depth_m": 0.573055343661657,
+        "max_duration_s": 1780.4035580536295
+      },
+      "simultaneous": null,
+      "last": {
+        "frame": 15.0,
+        "time_s": 1800.0,
+        "initial_m3": 0.0,
+        "rain_m3": 309311.9999999537,
+        "infiltration_m3": 61862.400000021735,
+        "external_m3": 0.0,
+        "boundary_m3": 0.0,
+        "stored_m3": 247449.59999999907,
+        "residual_m3": -6.708432920277119e-08,
+        "max_m": 1.7135283264210837,
+        "flood_m2": 988581.4992114892,
+        "mpi_crossing_m3": 0.0,
+        "source_budget": [
+          {
+            "frame": 15.0,
+            "source": 0.0,
+            "initial_m3": 0.0,
+            "rain_m3": 0.0,
+            "loss_m3": 0.0,
+            "boundary_m3": 0.0,
+            "stored_m3": 0.0,
+            "residual_m3": 0.0,
+            "max_cell_error_bound_m3": 0.0,
+            "drain_external_m3": 0.0
+          },
+          {
+            "frame": 15.0,
+            "source": 1.0,
+            "initial_m3": 0.0,
+            "rain_m3": 309311.9999999537,
+            "loss_m3": 61862.400000021735,
+            "boundary_m3": 0.0,
+            "stored_m3": 247449.59999999945,
+            "residual_m3": -6.746267899870872e-08,
+            "max_cell_error_bound_m3": 0.0,
+            "drain_external_m3": 0.0
+          },
+          {
+            "frame": 15.0,
+            "source": 2.0,
+            "initial_m3": 0.0,
+            "rain_m3": 0.0,
+            "loss_m3": 0.0,
+            "boundary_m3": 0.0,
+            "stored_m3": 0.0,
+            "residual_m3": 0.0,
+            "max_cell_error_bound_m3": 0.0,
+            "drain_external_m3": 0.0
+          },
+          {
+            "frame": 15.0,
+            "source": 3.0,
+            "initial_m3": 0.0,
+            "rain_m3": 0.0,
+            "loss_m3": 0.0,
+            "boundary_m3": 0.0,
+            "stored_m3": 0.0,
+            "residual_m3": 0.0,
+            "max_cell_error_bound_m3": 0.0,
+            "drain_external_m3": 0.0
+          }
+        ]
+      },
+      "max_mass_error": 6.955815479159355e-08,
+      "max_mass_rel": 2.2488023352344543e-13,
+      "max_source_error": [
+        0.0,
+        6.993650458753109e-08,
+        0.0,
+        0.0
+      ],
+      "final_sources": [
+        {
+          "frame": 15.0,
+          "source": 0.0,
+          "initial_m3": 0.0,
+          "rain_m3": 0.0,
+          "loss_m3": 0.0,
+          "boundary_m3": 0.0,
+          "stored_m3": 0.0,
+          "residual_m3": 0.0,
+          "max_cell_error_bound_m3": 0.0,
+          "drain_external_m3": 0.0
+        },
+        {
+          "frame": 15.0,
+          "source": 1.0,
+          "initial_m3": 0.0,
+          "rain_m3": 309311.9999999537,
+          "loss_m3": 61862.400000021735,
+          "boundary_m3": 0.0,
+          "stored_m3": 247449.59999999945,
+          "residual_m3": -6.746267899870872e-08,
+          "max_cell_error_bound_m3": 0.0,
+          "drain_external_m3": 0.0
+        },
+        {
+          "frame": 15.0,
+          "source": 2.0,
+          "initial_m3": 0.0,
+          "rain_m3": 0.0,
+          "loss_m3": 0.0,
+          "boundary_m3": 0.0,
+          "stored_m3": 0.0,
+          "residual_m3": 0.0,
+          "max_cell_error_bound_m3": 0.0,
+          "drain_external_m3": 0.0
+        },
+        {
+          "frame": 15.0,
+          "source": 3.0,
+          "initial_m3": 0.0,
+          "rain_m3": 0.0,
+          "loss_m3": 0.0,
+          "boundary_m3": 0.0,
+          "stored_m3": 0.0,
+          "residual_m3": 0.0,
+          "max_cell_error_bound_m3": 0.0,
+          "drain_external_m3": 0.0
+        }
+      ],
+      "work_hash_matches": true,
+      "output_inputs": {
+        "terrain.f32": "cd09093c2992d8a4b5bece44f76e289d3c78fc80cc263561636f6e10f3f364b1",
+        "regions.u8": "59578b7c22b4945b74017b7360ddc48ccdc9178a3e9088e78f75a967b3dc5ef3"
+      }
+    }
+  },
+  "comparisons": {
+    "d627b6-099286": {
+      "kernel_s": {
+        "time_s": 10.73689659899992,
+        "relative": {
+          "speedup": 1.9862525292444504,
+          "efficiency_pct": 99.31262646222252,
+          "reduction_pct": 49.65393446822245
+        },
+        "work_differences": [],
+        "environment_differences": [],
+        "work_status": "equal",
+        "environment_status": "equal",
+        "time_scope_compatible": true,
+        "comparison_status": "controlled",
+        "comparison_reason": null,
+        "infrastructure_gaps": []
+      },
+      "engine_s": {
+        "time_s": 14.30803088399989,
+        "relative": {
+          "speedup": 1.6970912481852112,
+          "efficiency_pct": 84.85456240926055,
+          "reduction_pct": 41.075649228092324
+        },
+        "work_differences": [],
+        "environment_differences": [],
+        "work_status": "equal",
+        "environment_status": "equal",
+        "time_scope_compatible": true,
+        "comparison_status": "controlled",
+        "comparison_reason": null,
+        "infrastructure_gaps": []
+      },
+      "fields": {
+        "groups": {
+          "activity-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "arrival": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "depth-frames": {
+            "files": 15,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "duration": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "east-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "final": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "north-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "peak-time": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "peak": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "source0-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "source1-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "source2-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "source3-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "terrain": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "transit": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          }
+        },
+        "missing": [],
+        "extra": []
+      },
+      "source_storage_delta_m3": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "d627b6-8cdd44": {
+      "kernel_s": {
+        "time_s": 9.824377306,
+        "relative": {
+          "speedup": 2.17074195765825,
+          "efficiency_pct": 72.35806525527501,
+          "reduction_pct": 53.93280180207238
+        },
+        "work_differences": [],
+        "environment_differences": [],
+        "work_status": "equal",
+        "environment_status": "equal",
+        "time_scope_compatible": true,
+        "comparison_status": "controlled",
+        "comparison_reason": null,
+        "infrastructure_gaps": []
+      },
+      "engine_s": {
+        "time_s": 12.794800169,
+        "relative": {
+          "speedup": 1.8978048637939555,
+          "efficiency_pct": 63.26016212646518,
+          "reduction_pct": 47.30754362169398
+        },
+        "work_differences": [],
+        "environment_differences": [],
+        "work_status": "equal",
+        "environment_status": "equal",
+        "time_scope_compatible": true,
+        "comparison_status": "controlled",
+        "comparison_reason": null,
+        "infrastructure_gaps": []
+      },
+      "fields": {
+        "groups": {
+          "activity-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "arrival": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "depth-frames": {
+            "files": 15,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "duration": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "east-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "final": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "north-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "peak-time": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "peak": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "source0-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "source1-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "source2-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "source3-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "terrain": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "transit": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          }
+        },
+        "missing": [],
+        "extra": []
+      },
+      "source_storage_delta_m3": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "0021a7-81e55c": {
+      "kernel_s": {
+        "time_s": 244.3581898399989,
+        "relative": null,
+        "work_differences": [
+          "engine_source"
+        ],
+        "environment_differences": [
+          "engines",
+          "nodes"
+        ],
+        "work_status": "different",
+        "environment_status": "different",
+        "time_scope_compatible": true,
+        "comparison_status": "incompatible",
+        "comparison_reason": "different_work",
+        "infrastructure_gaps": []
+      },
+      "engine_s": {
+        "time_s": 253.91923455799952,
+        "relative": null,
+        "work_differences": [
+          "engine_source"
+        ],
+        "environment_differences": [
+          "engines",
+          "nodes"
+        ],
+        "work_status": "different",
+        "environment_status": "different",
+        "time_scope_compatible": true,
+        "comparison_status": "incompatible",
+        "comparison_reason": "different_work",
+        "infrastructure_gaps": []
+      },
+      "fields": {
+        "groups": {
+          "activity-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "arrival": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "depth-frames": {
+            "files": 15,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "duration": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "east-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "final": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "north-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "peak-time": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "peak": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "residual-area": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "road-activity-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "road-arrival": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "road-depth-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "road-duration": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "road-gross-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "road-peak-time": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "road-peak": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "road-q-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "road-source0-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "road-source1-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "road-source2-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "road-source3-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "road-volume-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "source0-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "source1-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "source2-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "source3-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "terrain": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "transit": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          }
+        },
+        "missing": [],
+        "extra": []
+      },
+      "source_storage_delta_m3": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "0021a7-5f0c3b": {
+      "kernel_s": {
+        "time_s": 232.02617132199998,
+        "relative": null,
+        "work_differences": [
+          "engine_source"
+        ],
+        "environment_differences": [
+          "engines",
+          "nodes"
+        ],
+        "work_status": "different",
+        "environment_status": "different",
+        "time_scope_compatible": true,
+        "comparison_status": "incompatible",
+        "comparison_reason": "different_work",
+        "infrastructure_gaps": []
+      },
+      "engine_s": {
+        "time_s": 238.822506126,
+        "relative": null,
+        "work_differences": [
+          "engine_source"
+        ],
+        "environment_differences": [
+          "engines",
+          "nodes"
+        ],
+        "work_status": "different",
+        "environment_status": "different",
+        "time_scope_compatible": true,
+        "comparison_status": "incompatible",
+        "comparison_reason": "different_work",
+        "infrastructure_gaps": []
+      },
+      "fields": {
+        "groups": {
+          "activity-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "arrival": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "depth-frames": {
+            "files": 15,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "duration": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "east-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "final": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "north-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "peak-time": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "peak": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "residual-area": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "road-activity-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "road-arrival": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "road-depth-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "road-duration": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "road-gross-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "road-peak-time": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "road-peak": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "road-q-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "road-source0-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "road-source1-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "road-source2-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "road-source3-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "road-volume-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "source0-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "source1-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "source2-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "source3-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "terrain": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "transit": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          }
+        },
+        "missing": [],
+        "extra": []
+      },
+      "source_storage_delta_m3": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "81e55c-5f0c3b": {
+      "fields": {
+        "groups": {
+          "activity-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "arrival": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "depth-frames": {
+            "files": 15,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "duration": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "east-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "final": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "north-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "peak-time": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "peak": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "residual-area": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "road-activity-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "road-arrival": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "road-depth-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "road-duration": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "road-gross-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "road-peak-time": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "road-peak": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "road-q-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "road-source0-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "road-source1-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "road-source2-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "road-source3-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "road-volume-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "source0-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "source1-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "source2-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "source3-frames": {
+            "files": 16,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "terrain": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          },
+          "transit": {
+            "files": 1,
+            "different": 0,
+            "mask_mismatch": 0,
+            "abs_max": 0.0,
+            "rel_max_above_1e_6": 0.0,
+            "abs_sum": 0.0,
+            "signed_sum": 0.0
+          }
+        },
+        "missing": [],
+        "extra": []
+      },
+      "source_storage_delta_m3": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "boundaries": {
+    "cuts": [
+      409,
+      818
+    ],
+    "rain_rows": [
+      497,
+      733
+    ],
+    "snapshots": [
+      {
+        "t": 0.0,
+        "crossing_m3": 0.0,
+        "wet_border_cells": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "t": 120.0,
+        "crossing_m3": 0.0,
+        "wet_border_cells": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "t": 240.0,
+        "crossing_m3": 0.0,
+        "wet_border_cells": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "t": 360.0,
+        "crossing_m3": 0.0,
+        "wet_border_cells": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "t": 480.0,
+        "crossing_m3": 0.0,
+        "wet_border_cells": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "t": 600.0,
+        "crossing_m3": 0.0,
+        "wet_border_cells": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "t": 720.0,
+        "crossing_m3": 0.0,
+        "wet_border_cells": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "t": 840.0,
+        "crossing_m3": 0.0,
+        "wet_border_cells": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "t": 960.0,
+        "crossing_m3": 0.0,
+        "wet_border_cells": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "t": 1080.0,
+        "crossing_m3": 0.0,
+        "wet_border_cells": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "t": 1200.0,
+        "crossing_m3": 0.0,
+        "wet_border_cells": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "t": 1320.0,
+        "crossing_m3": 0.0,
+        "wet_border_cells": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "t": 1440.0,
+        "crossing_m3": 0.0,
+        "wet_border_cells": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "t": 1560.0,
+        "crossing_m3": 0.0,
+        "wet_border_cells": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "t": 1680.0,
+        "crossing_m3": 0.0,
+        "wet_border_cells": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "t": 1800.0,
+        "crossing_m3": 0.0,
+        "wet_border_cells": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      }
+    ]
+  },
+  "formula_probes": [
+    {
+      "speedup": 0.5,
+      "efficiency_pct": 25.0,
+      "reduction_pct": -100.0
+    },
+    {
+      "speedup": 3.0,
+      "efficiency_pct": 150.0,
+      "reduction_pct": 66.66666666666667
+    },
+    null,
+    null
+  ]
+}

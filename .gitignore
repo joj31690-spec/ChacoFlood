@@ -30,9 +30,12 @@ data/urban/generated/
 *.tar
 *.tar.gz
 *.oci
+*.zip
 *.pem
 *.key
 id_ed25519
 id_rsa
 id_ecdsa
 id_dsa
+/validation/stormwater_drainage/frontier_ign_local.geojson
+/validation/stormwater_drainage/validation_map.png
