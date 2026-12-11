@@ -5,10 +5,12 @@ import { Crosshair, ExternalLink, Layers2, MapPinned, Mountain, ScanLine } from 
 import { api, Indicators, layerNames, number, Processing, RunPicker, ScenarioForm, sourceNames, timestamp, useSimulation } from './simulation';
 import type { ResultLayer } from './simulation';
 import { currents } from './currents';
-import type { Density } from './currents';
+import type { Density, Speed } from './currents';
+import { FlowLegend } from './flow-legend';
 import { DrainComparison, DrainConfiguration, DrainViews, useDrainage } from './drainage';
 import type { TargetBounds } from './drainage';
 import { ResultManager } from './results';
+import { StreetLayer } from './urban';
 import 'leaflet/dist/leaflet.css';
 import './style.css';
 
@@ -40,6 +42,10 @@ function App() {
   const [terrain, setTerrain] = useState<Terrain>();
   const [error, setError] = useState('');
   const [layer, setLayer] = useState<Layer>('elevation');
+  const [streetNetwork,setStreetNetwork]=useState(false);
+  const [exposure,setExposure]=useState(false);
+  const [residual,setResidual]=useState(false);
+  const [streetReady,setStreetReady]=useState('');
   const [osm, setOsm] = useState(false);
   const [tileError, setTileError] = useState(false);
   const [layerError, setLayerError] = useState(false);
@@ -57,11 +63,24 @@ function App() {
   const [playingRun, setPlayingRun] = useState<string>();
   const [imageStatus, setImageStatus] = useState<{key: string; loaded: boolean}>();
   const [resultChoice, setResultChoice] = useState<ResultLayer>('depth');
-  const [showCurrents, setShowCurrents] = useState(false);
+  const [showMain, setShowMain] = useState(true);
+  const [showIntensity, setShowIntensity] = useState(false);
+  const [showCurrents, setShowCurrents] = useState(true);
+  const [animate, setAnimate] = useState(false);
+  const [speed, setSpeed] = useState<Speed>('normal');
+  const [urbanCurrents, setUrbanCurrents] = useState<{url:string;available:boolean}>();
+  const [intensityStatus, setIntensityStatus] = useState<{url:string;loaded:boolean}>();
+  const [reducedMotion, setReducedMotion] = useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
+  useEffect(()=>{
+    const media=matchMedia('(prefers-reduced-motion: reduce)');
+    const change=()=>setReducedMotion(media.matches);
+    media.addEventListener('change',change);
+    return ()=>media.removeEventListener('change',change);
+  },[]);
   const [currentsError, setCurrentsError] = useState(false);
   const [currentsReady, setCurrentsReady] = useState('');
   const [flowThreshold, setFlowThreshold] = useState(.001);
-  const [density, setDensity] = useState<Density>('normal');
+  const [density, setDensity] = useState<Density>('low');
   const [relief, setRelief] = useState(false);
   const currentOverlay = useRef<ReturnType<typeof currents>>(undefined);
   const displayedImage = useRef<{group:string; layer:L.ImageOverlay}>(undefined);
@@ -85,8 +104,24 @@ function App() {
   const imageKey = difference && drain.alternative
     ? sameDepthTime ? `/api/simulations/${drain.alternative.id}/differences/${drain.kind}/${drain.kind === 'depth' ? frameIndex : 0}.png?cutoff=${drain.cutoff}` : ''
     : simId ? `${layerPath}.png?v=2` : '';
-  const images = sim.result?.analysis?.images !== false;
-  const currentsKey = !difference && showCurrents && sim.result?.analysis?.vectors && frameUrl ? `${frameUrl}:${flowThreshold}:${density}` : '';
+  const urbanResult = !isDrain && tab==='flood' && sim.result?.urban;
+  const images = !!difference || sim.result?.analysis?.images !== false && (urbanResult ? residual : showMain);
+  const streetFrame = tab==='flood' && !showRegion && simId && (urbanResult || exposure)
+    ? `/api/simulations/${simId}/urban/frames/${frameIndex}` : undefined;
+  const streetActive = tab==='terrain'?streetNetwork:!!streetFrame;
+  const streetGeometry = tab==='flood' && streetFrame
+    ? `/api/simulations/${simId}/urban/geometry` : '/api/simulations/urban/network';
+  const start = sim.result?.frames[frameIndex-1]?.time_s ?? 0;
+  const hasInterval = !!frame && frame.time_s>start;
+  const urbanMissing = !!streetFrame && urbanCurrents?.url===streetFrame && !urbanCurrents.available;
+  const flowAvailable = !!sim.result?.analysis?.vectors && (!urbanResult || !urbanMissing);
+  const intensityAvailable = flowAvailable && (!!urbanResult || sim.result?.analysis?.images!==false);
+  const canShowFlow = isFlood && !difference && !showRegion;
+  const motion = animate && !reducedMotion;
+  const direction = {arrows:showCurrents,animate:motion,density,speed};
+  const currentsKey = canShowFlow && !urbanResult && flowAvailable && hasInterval && (showCurrents || motion) ? `${frameUrl}:${flowThreshold}:${density}` : '';
+  const intensityUrl = canShowFlow && !urbanResult && showIntensity && intensityAvailable && hasInterval ? `${frameUrl}/intensity.png` : '';
+  const intensityFailed = intensityStatus?.url===intensityUrl && !intensityStatus.loaded;
   const [selected, setSelected] = useState<XY>();
   const pointByTab = useRef<Partial<Record<Tab,XY>>>({});
   const [reading, setReading] = useState<Reading>();
@@ -252,6 +287,9 @@ function App() {
     mapRef.current = map;
     map.createPane('terrain').style.zIndex = '250';
     map.createPane('depth').style.zIndex = '350';
+    map.createPane('intensity').style.cssText='z-index:365;pointer-events:none';
+    map.createPane('street-network').style.zIndex='410';
+    map.createPane('street-intensity').style.cssText='z-index:420;pointer-events:none';
     map.createPane('target-mask').style.cssText='z-index:570;pointer-events:none';
     map.createPane('drainage').style.zIndex = '575';
     map.getPane('drainage')!.style.pointerEvents = 'none';
@@ -397,8 +435,23 @@ function App() {
   useEffect(() => {
     setCurrentsError(false);
     setCurrentsReady('');
-    currentOverlay.current?.set(isFlood && !showRegion && currentsKey ? {url:frameUrl,threshold:flowThreshold,density,key:currentsKey} : undefined);
-  }, [terrain,isFlood,showRegion,currentsKey,frameUrl,flowThreshold,density]);
+  }, [terrain,currentsKey]);
+  useEffect(() => {
+    currentOverlay.current?.set(currentsKey ? {url:frameUrl,threshold:flowThreshold,density,key:currentsKey,arrows:showCurrents,animate:motion,speed} : undefined);
+  }, [terrain,currentsKey,frameUrl,flowThreshold,density,showCurrents,motion,speed]);
+
+  const intensityBounds=sim.result?.bounds;
+  useEffect(()=>{
+    const map=mapRef.current;
+    if(!map||!intensityUrl||!intensityBounds)return;
+    const [l,b,r,t]=intensityBounds;
+    const overlay=L.imageOverlay(intensityUrl,[[b,l],[t,r]],{pane:'intensity',opacity:.63,interactive:false,
+      alt:'Actividad media de tránsito por celda',className:'cell-pixels'});
+    const load=()=>setIntensityStatus({url:intensityUrl,loaded:true});
+    const fail=()=>setIntensityStatus({url:intensityUrl,loaded:false});
+    overlay.on('load',load).on('error',fail).addTo(map);
+    return ()=>{overlay.remove().off('load',load).off('error',fail);};
+  },[terrain,intensityUrl,intensityBounds]);
 
   useEffect(() => {
     setRegionError(false);
@@ -419,14 +472,15 @@ function App() {
   const playing = isFlood && !showRegion && !!clockId && playingRun === clockId;
   const imageFailed = imageStatus?.key === imageKey && !imageStatus.loaded;
   useEffect(() => {
-    if (!playing || !simId || !clockId || (images && (imageStatus?.key !== imageKey || !imageStatus.loaded)) ||
-        (currentsKey && currentsReady !== currentsKey)) return;
+    if (!playing || !simId || !clockId || (images && imageKey && (imageStatus?.key !== imageKey || !imageStatus.loaded)) ||
+        (intensityUrl && intensityStatus?.url!==intensityUrl) ||
+        (currentsKey && !urbanResult && currentsReady !== currentsKey) || (streetFrame && streetReady!==streetFrame)) return;
     const tick = window.setTimeout(() => {
       if (frameIndex >= last) setPlayingRun(undefined);
       else setTimeChoice({id:clockId,index:frameIndex+1});
     }, 700);
     return () => window.clearTimeout(tick);
-  }, [playing,simId,clockId,imageKey,imageStatus,frameIndex,last,images,currentsKey,currentsReady]);
+  }, [playing,simId,clockId,imageKey,imageStatus,frameIndex,last,images,currentsKey,currentsReady,urbanResult,streetFrame,streetReady,intensityUrl,intensityStatus]);
 
   const baseLayer = isFlood && relief ? 'elevation' : tab === 'terrain' ? layer : undefined;
   useEffect(() => {
@@ -486,15 +540,19 @@ function App() {
            {tab==='flood' && <ScenarioForm sim={sim} onProcessing={configureProcessing} />}
            <DrainConfiguration d={drain} sim={allRuns} zone={zone} onProcessing={configureProcessing} active={isDrain} />
            {isFlood ? <><section><h2><Layers2 size={16} aria-hidden /> Capas de resultados</h2>
-            {isDrain ? <DrainViews d={drain} /> : <><RunPicker sim={sim} />
+             {isDrain ? <DrainViews d={drain} /> : <><RunPicker sim={sim} />
+             {sim.result && (urbanResult?<label className="base"><input type="checkbox" checked={residual} disabled={sim.result.analysis?.images===false} onChange={e=>setResidual(e.target.checked)}/> Mostrar terreno y almacenamiento residual</label>:<label className="base"><input type="checkbox" checked={exposure} onChange={e=>setExposure(e.target.checked)}/> Exposición vial sobre ráster</label>)}
             <label className="base"><input type="checkbox" checked={showRegion} disabled={!region} onChange={e => {setShowRegion(e.target.checked);setPlayingRun(undefined);}} /> Ver región de lluvia configurada</label></>}
             {sim.resultError && <p className="form-error" role="alert">{sim.resultError}</p>}
             {sim.result && !difference ? <>
-              <label className="field">Capa principal<select value={resultLayer} disabled={showRegion || !images} onChange={e => setResultChoice(e.target.value as ResultLayer)}>
+               <h3 className="water-heading">Representación del agua</h3>
+               <label className="field">Capa principal<select value={resultLayer} disabled={showRegion || sim.result.analysis?.images===false || !!urbanResult&&!residual} onChange={e => setResultChoice(e.target.value as ResultLayer)}>
                 {(Object.keys(layerNames) as ResultLayer[]).map(k => <option key={k} value={k} disabled={k !== 'depth' && !sim.result?.layers?.[k]}>{layerNames[k]}{k !== 'depth' && !sim.result?.layers?.[k] ? ' (no disponible)' : ''}</option>)}
               </select></label>
-              {showRegion ? <p className="muted">Naranja: celdas expuestas en el próximo escenario. Selección preliminar, no delimita una cuenca.</p> : !images ?
-                <p className="muted">Imágenes desactivadas. Puedes consultar los datos y descargar GeoTIFF.</p> : resultLegend &&
+               <label className="base"><input type="checkbox" checked={showMain} disabled={showRegion || !urbanResult && sim.result.analysis?.images===false} onChange={e=>setShowMain(e.target.checked)} /> {urbanResult?'Mostrar profundidad vial':'Mostrar capa principal'}</label>
+                {showRegion ? <p className="muted">Naranja: celdas expuestas en el próximo escenario. Selección preliminar, no delimita una cuenca.</p> : !images && urbanResult && !residual ?
+                 <p className="muted">La capa vial muestra solo tramos e intersecciones. Activa el terreno para ver los aportes exteriores.</p> : !images ?
+                 sim.result.analysis?.images===false && <p className="muted">Imágenes desactivadas. Puedes consultar los datos y descargar GeoTIFF.</p> : resultLegend &&
                 <div className="legend depth-legend"><span>{eventLayer ? 'Evento completo' : 'Instante seleccionado'} · {resultLayer === 'origin' ? '%' : resultLegend.unit}</span>
                   {resultLegend.breaks.map((v,i,a) => {
                     const f = resultLayer === 'origin' ? 100 : 1;
@@ -504,19 +562,34 @@ function App() {
                   {resultLayer === 'origin' && <small>El mapa muestra celdas con al menos 0,05 m. La consulta incluye láminas menores.</small>}
                   {resultLayer === 'depth' && <small>Secas, NoData y profundidades &lt; 0,05 m se muestran transparentes.</small>}
                 </div>}
-              <label className="base"><input type="checkbox" checked={showCurrents && !!sim.result.analysis?.vectors} disabled={showRegion || !sim.result.analysis?.vectors} onChange={e => setShowCurrents(e.target.checked)} /> Flechas de corriente{!sim.result.analysis?.vectors && ' (no disponibles)'}</label>
-               {showCurrents && sim.result.analysis?.vectors && !showRegion && frame && <>
-                 <label className="field">Densidad de corrientes<select value={density} onChange={e => setDensity(e.target.value as Density)}><option value="low">Baja</option><option value="normal">Normal</option><option value="detailed">Detallada</option></select></label>
-                <p className="muted">{frame.time_s === 0 ? 'Sin intervalo en el estado inicial.' : `Promedio: ${timestamp(sim.result.frames[frameIndex-1]?.time_s ?? 0)} a ${timestamp(frame.time_s)}.`} Longitud: magnitud del tránsito. Círculo: actividad sin dirección neta clara.</p>
-                <label className="field">Umbral visual (m³/s)<input type="number" min="0" max="1000000" step="any" defaultValue={flowThreshold} onChange={e => {const n=e.target.valueAsNumber; if (n >= 0 && n <= 1e6) setFlowThreshold(n);}} /></label>
-              </>}
+               <label className="base"><input type="checkbox" checked={showIntensity && intensityAvailable} disabled={showRegion || !intensityAvailable} onChange={e=>setShowIntensity(e.target.checked)} /> Intensidad de corriente</label>
+               <label className="base"><input type="checkbox" checked={showCurrents && flowAvailable} disabled={showRegion || !flowAvailable} onChange={e=>setShowCurrents(e.target.checked)} /> Flechas de corriente</label>
+               <label className="base"><input type="checkbox" checked={motion && flowAvailable} disabled={showRegion || !flowAvailable || reducedMotion} onChange={e=>setAnimate(e.target.checked)} /> Animar corriente</label>
+               {!flowAvailable ? <p className="muted">No hay datos de corrientes guardados para este resultado{urbanMissing?' en este instante':''}.</p> : <>
+                 {!intensityAvailable && <p className="muted">El resultado no admite imágenes ráster de intensidad.</p>}
+                 {reducedMotion && <p className="muted">El sistema solicita movimiento reducido. Puedes usar las flechas.</p>}
+                 {!showRegion && (showCurrents || motion || showIntensity && intensityAvailable) && frame && <>
+                   <p className="flow-interval">{hasInterval ? `Promedio del intervalo: ${timestamp(start)} a ${timestamp(frame.time_s)}.` : 'Sin intervalo en el estado inicial.'}</p>
+                   {showIntensity && intensityAvailable && <FlowLegend urban={!!urbanResult} />}
+                   {(showCurrents||motion) && <details className="flow-options"><summary>Opciones de corrientes</summary>
+                     <label className="field">Densidad de corrientes<select value={density} onChange={e => setDensity(e.target.value as Density)}><option value="low">Baja</option><option value="normal">Media</option><option value="detailed">Alta</option></select></label>
+                     <label className="field">Umbral visual (m³/s)<input type="number" min="0" max="1000000" step="any" defaultValue={flowThreshold} onChange={e => {const n=e.target.valueAsNumber; if (n >= 0 && n <= 1e6) setFlowThreshold(n);}} /></label>
+                     <p className="muted">Se aplica a flechas y animación según {urbanResult?'la magnitud neta de la conexión':'la actividad de la celda'}.</p>
+                     {motion && <label className="field">Velocidad de animación<select value={speed} onChange={e=>setSpeed(e.target.value as Speed)}><option value="slow">Lenta</option><option value="normal">Normal</option><option value="fast">Rápida</option></select></label>}
+                   </details>}
+                   {showCurrents && !urbanResult && <small className="muted">Círculo: actividad sin dirección neta clara.</small>}
+                   {motion && <p className="muted">La animación muestra el sentido de circulación. Su velocidad gráfica es simbólica y no se mide en m/s.</p>}
+                 </>}
+               </>}
+               <h3 className="water-heading">Capas complementarias</h3>
               <label className="base"><input type="checkbox" checked={pixelated} onChange={e => setPixelated(e.target.checked)} /> Mostrar celdas sin suavizado</label>
             </> : !showRegion && !difference && <p className="muted">Selecciona o ejecuta una simulación para ver resultados.</p>}
              <label className="base"><input type="checkbox" checked={relief} onChange={e => setRelief(e.target.checked)} /> Mostrar relieve</label>
             {baseToggle}</section></> : <section><h2><Layers2 size={16} aria-hidden /> Capas del terreno</h2>
             <label className="field">Capa de terreno<select value={layer} disabled={!terrain} onChange={e => setLayer(e.target.value as Layer)}>
               {(Object.keys(labels) as Layer[]).map(key => <option key={key} value={key} disabled={!terrain?.layers[key]}>{labels[key]}</option>)}
-            </select></label>
+             </select></label>
+             <label className="base"><input type="checkbox" checked={streetNetwork} onChange={e=>setStreetNetwork(e.target.checked)}/> Red vial urbana</label>
             {raster?.breaks ? <div className="legend depth-legend">
               {raster.breaks.map((v,i,a) => <span key={v}><i style={{background:raster.palette[i]}} /> {layer === 'd8' ? ['Sin descenso','E','SE','S','SO','O','NO','N','NE'][v] : `${v}${i === a.length-1 ? '+' : ` a < ${a[i+1]}`} celdas`}</span>)}
               <small>Tendencia del relieve. D8 no resuelve planos ni depresiones y no delimita cuencas definitivas.</small>
@@ -525,13 +598,23 @@ function App() {
               <div className="range"><span>{fmt(raster.min)}</span><span>{fmt(raster.max)}{layer === 'slope' ? '+' : ''}</span></div>
             </div>}
             {baseToggle}
-          </section>}
+           </section>}
+           <StreetLayer map={mapRef} active={streetActive} ready={!!terrain} geometryUrl={streetGeometry} frameUrl={streetFrame}
+             eventUrl={urbanResult&&simId?`/api/simulations/${simId}/urban/event`:undefined}
+             exposure={tab==='flood'&&!urbanResult&&exposure} depth={showMain} direction={direction} threshold={flowThreshold}
+             intensity={!!urbanResult&&canShowFlow&&showIntensity&&intensityAvailable}
+             options={sim.viewed?.scenario.urban??undefined} summary={urbanResult||undefined} index={frameIndex}
+             interval={urbanResult&&frame?[start,frame.time_s]:undefined} onReady={setStreetReady} onCurrents={setUrbanCurrents}/>
           <section aria-live="polite"><h2><Crosshair size={16} aria-hidden /> Consulta de punto</h2>
              {difference && <p className="muted">{sameDepthTime?'La consulta muestra valores de la intervención.':'Diferencia de profundidad no disponible: los escenarios no guardaron el mismo instante.'}</p>}
             {isFlood && selected && flood ? <><dl className="sample"><div><dt>Profundidad del instante</dt><dd>{number(flood.depth_m,4)} m</dd></div>
-              <div><dt>Agua en la celda</dt><dd>{number(flood.volume_m3,3)} m³</dd></div>
+               <div><dt>{urbanResult?'Agua en el terreno residual':'Agua en la celda'}</dt><dd>{number(flood.volume_m3,3)} m³</dd></div>
               <div><dt>Instante</dt><dd>{timestamp(flood.time_s)}</dd></div>
-              {flood.flow && flood.time_s > flood.flow.from_s && <div><dt>Tránsito medio</dt><dd>{number(flood.flow.activity_m3_s,5)} m³/s{flood.flow.bearing_grid_deg !== null && flood.flow.resultant_m3_s >= .12*flood.flow.activity_m3_s ? ` · ${number(flood.flow.bearing_grid_deg,1)}° de malla` : ''}</dd></div>}
+               <div><dt>Actividad media de tránsito</dt><dd>{flood.flow && flood.time_s>flood.flow.from_s ? `${String(flood.flow.activity_m3_s).replace('.',',')} m³/s` : 'No disponible'}</dd></div>
+               {flood.flow && flood.time_s > flood.flow.from_s && <>
+                 <div><dt>Intervalo de corrientes</dt><dd>{timestamp(flood.flow.from_s)} a {timestamp(flood.time_s)}</dd></div>
+                 <div><dt>Resultante y dirección de malla</dt><dd>{number(flood.flow.resultant_m3_s,7)} m³/s · {flood.flow.bearing_grid_deg !== null && flood.flow.resultant_m3_s >= .12*flood.flow.activity_m3_s ? `${number(flood.flow.bearing_grid_deg,1)}°` : 'sin dirección neta clara'}</dd></div>
+               </>}
               <div className="coords"><dt>Latitud, longitud</dt><dd>{selected[0].toFixed(5)}, {selected[1].toFixed(5)}</dd></div></dl>
               {flood.sources ? <dl className="sample">{flood.sources.map(s => <div key={s.name}><dt>{sourceNames[s.name]}</dt><dd>{number(100*s.fraction,1)} % · {number(s.volume_m3,3)} m³</dd></div>)}</dl> :
                 <p className="muted">{flood.sources === null ? 'Procedencia no aplicable: agua insuficiente.' : 'Procedencia no disponible.'}</p>}
@@ -560,7 +643,7 @@ function App() {
            <div className={`map-frame${isFlood?' result-map':''}${selectingZone || (isDrain && drain.drawing)?' drawing-map':''}${selectingZone?' target-drawing':''}`}>
             {terrain ? <div ref={container} className="map" tabIndex={0} aria-label={selectingZone?'Mapa de Yacuiba. Arrastra para dibujar la zona objetivo.':isDrain && drain.drawing?'Mapa de Yacuiba. Pulsa Enter para marcar el centro.':'Mapa de Yacuiba. Pulsa Enter para consultar el centro.'} />
               : <div className="map-empty" role={error ? 'alert' : 'status'}>{error || 'Cargando terreno…'}</div>}
-             {(layerError || (isFlood && (imageFailed || currentsError || (!isDrain && regionError))) || (osm && tileError)) && <p className="map-error" role="status">{layerError ? 'No se pudo cargar la capa local.' : isFlood && imageFailed ? 'No se pudo cargar la capa del resultado.' : isFlood && currentsError ? 'No se pudieron cargar las corrientes.' : !isDrain && regionError ? 'No se pudo cargar la máscara de lluvia.' : 'OpenStreetMap no está disponible. Puedes activar el relieve local.'}</p>}
+              {(layerError || (isFlood && (imageFailed || intensityFailed || currentsError || (!isDrain && regionError))) || (osm && tileError)) && <p className="map-error" role="status">{layerError ? 'No se pudo cargar la capa local.' : isFlood && imageFailed ? 'No se pudo cargar la capa del resultado.' : intensityFailed ? 'No se pudo cargar la intensidad de este intervalo.' : isFlood && currentsError ? 'No se pudieron cargar las corrientes.' : !isDrain && regionError ? 'No se pudo cargar la máscara de lluvia.' : 'OpenStreetMap no está disponible. Puedes activar el relieve local.'}</p>}
              {selectingZone && <div className="target-instructions"><span>{zoneError || 'Arrastra con el botón izquierdo para dibujar la zona.'}</span><button type="button" className="quiet" onClick={cancelZone}>Cancelar (Esc)</button></div>}
           </div>
            <div className="map-key"><span><i /> Dominio de simulación</span><span><i className="dashed" /> Área de interés</span>
@@ -578,7 +661,7 @@ function App() {
               <button className="quiet" type="button" disabled={last === 0 || showRegion} onClick={() => {
                 if (!playing && frameIndex === last) setTimeChoice({id:clockId,index:0});
                 setPlayingRun(playing ? undefined : clockId);
-              }}>{playing ? 'Pausar' : 'Reproducir'}</button>
+               }}>{playing ? 'Pausar reproducción' : 'Reproducir instantes'}</button>
               <button className="quiet" type="button" disabled={frameIndex === 0} onClick={() => {setPlayingRun(undefined);setTimeChoice({id:clockId,index:frameIndex-1});}}>Anterior</button>
               <button className="quiet" type="button" disabled={frameIndex === last} onClick={() => {setPlayingRun(undefined);setTimeChoice({id:clockId,index:frameIndex+1});}}>Siguiente</button>
               <label>Instante <input type="range" min={0} max={Math.max(1,last)} value={frameIndex} disabled={last === 0}

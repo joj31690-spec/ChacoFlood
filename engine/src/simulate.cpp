@@ -8,6 +8,8 @@
 #include <iomanip>
 #include <iostream>
 #include <memory>
+#include <map>
+#include <set>
 #include <string>
 #include <type_traits>
 #include <sched.h>
@@ -321,6 +323,8 @@ template<class T> void raster(const fs::path& path, const std::vector<double>& v
     stream.close();
 }
 
+#include "urban.hpp"
+
 void simulate(const Runtime& rt, int argc, char** argv) {
     const double engine_start = rt.phase_start();
     const double start = now();
@@ -337,7 +341,7 @@ void simulate(const Runtime& rt, int argc, char** argv) {
     const double rain_s = number(argv[7], 0, 1e8), total_s = number(argv[8], .001, 1e8);
     const double loss = number(argv[9], 0, 100)/100.;
     const double initial = number(argv[10], 0, 100), k = number(argv[11], .000001, 1e5);
-    const double dt = number(argv[12], .001, a/(4*k)), save = number(argv[13], 0, 1e8);
+    const double dt = number(argv[12], .001, 1e8), save = number(argv[13], 0, 1e8);
     const int threads = integer(argv[15], 1, 1024);
     local_binding(rt.rank,rt.size,threads);
     const auto binding = affinity();
@@ -372,7 +376,9 @@ void simulate(const Runtime& rt, int argc, char** argv) {
         for (int i=0; i<rt.size; ++i) blocks.push_back(rows/rt.size+(i<rows%rt.size));
     }
     bool vectors = false, transit = false, temporal = false, sources = false;
-    fs::path mask, drainage, aoi_path;
+    fs::path mask, drainage, aoi_path, urban_path;
+    double dv=.5, exchange_k=2.;
+    bool urban_bilinear=false, urban_limited=true, urban_no_faces=false;
     int region = -1;
     for (; arg < argc; ++arg) {
         const std::string flag = argv[arg];
@@ -380,6 +386,12 @@ void simulate(const Runtime& rt, int argc, char** argv) {
         else if (flag == "--transit") transit = true;
         else if (flag == "--temporal") temporal = true;
         else if (flag == "--sources") sources = true;
+        else if (flag == "--urban-network" && arg+1<argc) urban_path=argv[++arg];
+        else if (flag == "--urban-dv" && arg+1<argc) dv=number(argv[++arg],.001,10);
+        else if (flag == "--urban-dx" && arg+1<argc) exchange_k=number(argv[++arg],.001,10);
+        else if (flag == "--urban-bilinear") urban_bilinear=true;
+        else if (flag == "--urban-open-contacts") urban_limited=false;
+        else if (flag == "--urban-no-faces") urban_no_faces=true; // pilot equivalence only
         else if (flag == "--mask" && arg+1 < argc) mask = argv[++arg];
         else if (flag == "--drainage" && arg+1 < argc && drainage.empty()) drainage = argv[++arg];
         else if (flag == "--aoi-mask" && arg+1 < argc && aoi_path.empty()) aoi_path = argv[++arg];
@@ -392,6 +404,9 @@ void simulate(const Runtime& rt, int argc, char** argv) {
         } else throw std::invalid_argument("unknown or incomplete option: " + flag);
     }
     if (region >= 0 && mask.empty()) throw std::invalid_argument("regional rain requires a mask");
+    const bool vial=!urban_path.empty();
+    if(!vial && dt>a/(4*k)) throw std::invalid_argument("territorial step exceeds A/(4k)");
+    if(vial && !drainage.empty()) throw std::invalid_argument("drainage requires a territorial simulation");
     std::vector<int> counts(rt.size), offsets(rt.size);
     for (int i=0, offset=0; i<rt.size; ++i) {
         counts[i] = blocks[i]*cols;
@@ -483,16 +498,35 @@ void simulate(const Runtime& rt, int argc, char** argv) {
 #ifdef CHACO_MPI
     if (rt.size > 1) halos = std::make_unique<MpiHalos>(rt, cols);
 #endif
-    chaco::Solver solver(g, halos.get());
+    std::unique_ptr<chaco::Solver> solver;
+    std::unique_ptr<urban::Solver> streets;
+    std::unique_ptr<urban::Network> network;
+    double effective=dt;
+    if(vial) {
+        network=std::make_unique<urban::Network>(rt,urban_path,rows,cols);
+        if(urban_no_faces) {
+            if(spec!="closed") throw std::invalid_argument("pilot face-off verification requires closed boundary");
+            for(int i=0;i<rows*cols;++i) {
+                if((i+1)%cols) network->faces.push_back({i,i+1,0});
+                if(i+cols<rows*cols) network->faces.push_back({i,i+cols,0});
+            }
+        }
+        auto start_rows=offsets;start_rows.push_back(rows*cols);
+        streets=std::make_unique<urban::Solver>(rt,*network,g,start_rows,labels,initial,dv,exchange_k,urban_bilinear,urban_limited,sources,vectors,temporal);
+        effective=std::min(dt,.8*streets->stable);
+        if(!(effective>0) || total_s/effective>1e7) throw std::invalid_argument("urban stable step requires more than 10 million substeps");
+        if(initial>=.05 && !rt.rank) for(const auto& road:network->roads) streets->simultaneous+=road.length;
+        for(int i=0;i<static_cast<int>(g.volume.size());++i) if(streets->area[i]==0) g.volume[i]=0;
+    } else solver=std::make_unique<chaco::Solver>(g,halos.get());
     chaco::Indicators metrics(g, vectors, transit, temporal);
-    auto source = sources ? std::make_unique<chaco::Sources>(g, !!halos) : nullptr;
+    auto source = sources && !vial ? std::make_unique<chaco::Sources>(g, !!halos) : nullptr;
     auto drain = drainage.empty() ? nullptr : std::make_unique<Drainage>(rt,drainage,dest,z,rows,cols,offsets[rt.rank],counts[rt.rank]);
 #ifdef CHACO_MPI
     const double halo_preparation = halos ? static_cast<MpiHalos*>(halos.get())->communication : 0.;
 #endif
     const double preparation = now()-start-load;
     double calculation = 0, consolidation = 0, writing = 0;
-    std::ofstream frames, source_frames;
+    std::ofstream frames, source_frames, road_frames;
     const bool extended = vectors || transit || temporal || sources || !mask.empty() || drain;
     if (rt.rank == 0) {
         auto params = output(dest/"scenario.csv");
@@ -506,9 +540,13 @@ void simulate(const Runtime& rt, int argc, char** argv) {
         frames << "frame,time_s,initial_m3,rain_m3,infiltration_m3,external_m3,boundary_m3,stored_m3,residual_m3,max_m,flood_m2,mpi_crossing_m3\n";
         if (extended) {
             auto manifest = output(dest/"analysis.json");
-            manifest << std::boolalpha << "{\"version\":" << (drain ? 3 : 2) << ",\"drainage\":" << bool(drain) << ",\"vectors\":" << vectors << ",\"transit\":" << transit
+            manifest << std::boolalpha << "{\"version\":" << (vial ? 4 : drain ? 3 : 2) << ",\"drainage\":" << bool(drain) << ",\"vectors\":" << vectors << ",\"transit\":" << transit
                      << ",\"temporal\":" << temporal << ",\"sources\":" << sources << ",\"region\":" << region
                      << ",\"source_cells\":[" << cells[0] << ',' << cells[1] << ',' << cells[2] << "]}\n";
+        }
+        if (vial) {
+            road_frames=output(dest/"road-frames.csv");
+            road_frames << "frame,road_m3,terrain_m3,to_road_m3,to_terrain_m3,length_m,segments,max_m\n";
         }
         if (sources) {
             source_frames = output(dest/"sources.csv");
@@ -517,22 +555,43 @@ void simulate(const Runtime& rt, int argc, char** argv) {
     }
     int frame = 0, steps = 0;
     double previous_frame = 0;
+    std::vector<double> local_field(vial?g.z.size():0), full_areas(vial && !rt.rank?z.size():0);
+    if(vial) {
+        std::copy_n(streets->area.begin(),local_field.size(),local_field.begin());
+        rt.gather(local_field,full_areas,counts,offsets);
+        if(!rt.rank) urban::Solver::binary(dest/"residual-area.f64",full_areas);
+    }
     const auto snapshot = [&](double time, bool final) {
         const int index = frame++;
         double t = now();
-        const auto b = solver.budget();
+        const auto b = vial?streets->ledger:solver->budget();
         const auto sums = rt.sum(std::array<double,5>{b.rain,b.infiltration,b.drain,b.boundary,
-                                                      halos ? halos->crossing : 0.});
-        rt.gather(g.volume, full, counts, offsets);
+                                                       vial?streets->crossing:halos ? halos->crossing : 0.});
+        if(vial) std::copy_n(streets->v.begin(),local_field.size(),local_field.begin());
+        rt.gather(vial?local_field:g.volume, full, counts, offsets);
+        const auto road= vial?streets->road_values():std::vector<double>{};
+        const auto volumes=vial?streets->road_values(-1,true):std::vector<double>{};
+        const auto exchanges=vial?rt.sum(std::array<double,2>{streets->tx,streets->rx}):std::array<double,2>{};
         consolidation += now()-t;
         if (rt.rank == 0) {
         t = now();
         double max = 0, stored = 0, flooded = 0;
-        for (double v : full) {
+        for (size_t i=0;i<full.size();++i) {
+            const double v=full[i], ar=vial?full_areas[i]:a;
             if (!std::isfinite(v) || v < 0) throw std::runtime_error("invalid computed volume");
             stored += v;
-            max = std::max(max, v/a);
-            if (v/a >= .05) flooded += a;
+            const double h=ar>0?v/ar:0;
+            max = std::max(max,h);
+            if (h >= .05) flooded += ar;
+            if(vial) full[i]=h*a;
+        }
+        if(vial) {
+            double length=0, mx=0; int count=0;
+            for(int i=0;i<network->segments;++i) if(road[i]>=.05) {length+=network->roads[i].length; ++count;}
+            for(double h:road) mx=std::max(mx,h);
+            const double sv=std::accumulate(volumes.begin(),volumes.end(),0.);
+            road_frames<<index<<','<<sv<<','<<stored<<','<<exchanges[0]<<','<<exchanges[1]<<','<<length<<','<<count<<','<<mx<<'\n';
+            stored+=sv;
         }
         const double external = sums[2]+(drain && drain->external ? drain->captured : 0.);
         const double residual = initial_sum[0]+sums[0]-sums[1]-external-sums[3]-stored;
@@ -579,11 +638,29 @@ void simulate(const Runtime& rt, int argc, char** argv) {
             }
             field(v,"source"+std::to_string(s)+suffix);
         }
+        if(vial && sources) for(int s=0;s<4;++s) {
+            double storage=0;
+            for(size_t i=0;i<streets->source_v.size();++i) {
+                const double v=streets->source_v[i][s]; storage+=v;
+                if(i<local_field.size()) local_field[i]=v;
+            }
+            const auto sums_s=rt.sum(std::array<double,6>{streets->initial[s],streets->gross[s],streets->losses[s],
+                            streets->escaped[s],storage,streets->max_source_error});
+            if(!rt.rank) {
+                const double res=sums_s[0]+sums_s[1]-sums_s[2]-sums_s[3]-sums_s[4];
+                if(std::abs(res)>1e-8*std::max(1.,sums_s[0]+sums_s[1])) throw std::runtime_error("urban source balance outside tolerance");
+                source_frames<<index<<','<<s;
+                for(int i=0;i<5;++i) source_frames<<','<<sums_s[i];
+                source_frames<<','<<res<<','<<sums_s[5]<<",0\n";
+            }
+            field(local_field,"source"+std::to_string(s)+suffix);
+        }
         if (final && transit) field(metrics.transit,"transit");
         if (final && temporal) {
             field(metrics.peak,"peak"); field(metrics.peak_time,"peak-time");
             field(metrics.arrival,"arrival"); field(metrics.duration,"duration");
         }
+        if(vial) streets->save(dest,index,final,time>previous_frame?time-previous_frame:1.);
         previous_frame = time;
     };
 
@@ -597,16 +674,17 @@ void simulate(const Runtime& rt, int argc, char** argv) {
     while (time < total_s) {
         const bool raining = time < rain_s;
         const double event = raining ? rain_s : total_s;
-        const double limit = anchor+(segment_steps+1)*dt;
+        const double limit = anchor+(segment_steps+1)*effective;
         const double epsilon = 16*std::numeric_limits<double>::epsilon()*std::max(1.,event);
         const bool at_event = limit >= event-epsilon;
         const double end = at_event ? event : limit;
-        const double step = at_event ? std::min(dt, end-time) : dt;
+        const double step = at_event ? std::min(effective, end-time) : effective;
         if (step > 0) {
             const double t = now();
-            solver.step(step, raining ? rain : 0., raining ? rain*loss : 0., 0., labels.empty()?nullptr:&labels,
-                         region, &metrics, source.get(), time, drain.get());
-            count_flooded();
+            if(vial) streets->step(step,raining?rain:0.,loss,region,end,metrics);
+            else solver->step(step, raining ? rain : 0., raining ? rain*loss : 0., 0., labels.empty()?nullptr:&labels,
+                        region, &metrics, source.get(), time, drain.get());
+            if(!vial) count_flooded();
             calculation += now()-t;
             ++steps;
         }
@@ -634,14 +712,17 @@ void simulate(const Runtime& rt, int argc, char** argv) {
 #ifdef CHACO_MPI
     if (halos) communication = static_cast<MpiHalos*>(halos.get())->communication-halo_preparation;
 #endif
+    if(vial) communication=streets->communication;
     std::array<char,128> host{};
     gethostname(host.data(), host.size()-1);
     std::array<char,512> report{};
     const double drain_communication = drain ? drain->communication : 0.;
-    std::snprintf(report.data(), report.size(), "%d,%s,%d,%d,%d,%d,%d,%d,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.17g,%.9g\n",
+    const int report_size=std::snprintf(report.data(), report.size(), "%d,%s,%d,%d,%d,%d,%d,%d,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.17g,%.9g",
                   rt.rank, host.data(), offsets[rt.rank]/cols, g.rows, cols, counts[rt.rank], actual_threads,
                   steps, load, preparation, std::max(0.,calculation-communication-drain_communication), communication,
-                  consolidation, writing, halos ? halos->crossing : 0., drain_communication);
+                  consolidation, writing, vial?streets->crossing:halos ? halos->crossing : 0., drain_communication);
+    if(vial) std::snprintf(report.data()+report_size,report.size()-report_size,",%zu,%zu,%d\n",streets->road_ids.size(),streets->arcs.size(),streets->cross_arcs);
+    else report[report_size]='\n';
     const auto reports = rt.reports(report);
     struct rusage usage{};
     const long rss = getrusage(RUSAGE_SELF,&usage)==0 ? usage.ru_maxrss : -1;
@@ -657,6 +738,17 @@ void simulate(const Runtime& rt, int argc, char** argv) {
     if (rt.rank == 0) {
         frames.close();
         if (sources) source_frames.close();
+        if(vial) {
+            road_frames.close();
+            auto uf=output(dest/"urban.json");
+            uf<<"{\"version\":1,\"segments\":"<<network->segments<<",\"controls\":"<<network->roads.size()
+              <<",\"links\":"<<network->links.size()<<",\"requested_dt_s\":"<<dt<<",\"effective_dt_s\":"<<effective
+              <<",\"stable_dt_s\":";
+            if(std::isfinite(streets->stable)) uf<<streets->stable; else uf<<"null";
+            uf<<",\"substeps\":"<<steps<<",\"simultaneous_m\":";
+            if(temporal) uf<<streets->simultaneous; else uf<<"null";
+            uf<<"}\n";
+        }
         if (drain) drain->series.close();
         if (!flooded_global.empty()) {
             int domain = 0, interest = 0, outside = 0;
@@ -670,7 +762,9 @@ void simulate(const Runtime& rt, int argc, char** argv) {
             stats.close();
         }
         auto file = output(dest/"ranks.csv");
-        file << "rank,host,start_row,rows,cols,cells,threads,steps,load_s,prepare_s,compute_s,halo_s,gather_s,write_s,crossing_m3,drain_comm_s\n";
+        file << "rank,host,start_row,rows,cols,cells,threads,steps,load_s,prepare_s,compute_s,halo_s,gather_s,write_s,crossing_m3,drain_comm_s";
+        if(vial) file<<",road_controls,directed_arcs,cross_rank_arcs";
+        file<<'\n';
         for (int r=0; r<rt.size; ++r) file << reports.data()+r*report.size();
         file.close();
     }

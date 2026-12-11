@@ -30,6 +30,13 @@ select:focus-visible,summary:focus-visible{outline:3px solid #167b75;outline-off
 .result-map .map{background-color:#f1f0e9;background-image:linear-gradient(#e5e4db 1px,transparent 1px),linear-gradient(90deg,#e5e4db 1px,transparent 1px)}
 .drawing-map .map{cursor:crosshair}
 .current-canvas{position:absolute;inset:0;z-index:550;pointer-events:none}
+.water-heading{font-size:12px;margin:14px 0 7px;padding-top:10px;border-top:1px solid var(--line)}
+.flow-interval{margin:10px 0 5px;font:11px/1.5 ui-monospace,monospace;color:var(--muted)}
+.flow-legend{padding:8px 9px;border-left:3px solid #509f93;background:#f1f7f5;gap:4px}
+.flow-legend strong{color:#155d57}.flow-legend i{width:19px;flex:none}
+.flow-options{margin:8px 0}.flow-options summary{font-size:12px;color:var(--accent);cursor:pointer;font-weight:650}
+.flow-options[open]>*+*{margin-top:7px}
+.base:has(input:disabled){color:var(--muted)}
 .drain-config{display:grid;gap:10px}.drain-actions{display:flex;flex-wrap:wrap;gap:3px 12px}
 .drain-arrow span{display:block;color:#784525;text-align:center;line-height:16px;font-size:16px;text-shadow:0 0 2px white,0 0 3px white}
 .drain-vertex{background:#fff;border:2px solid #784525;border-radius:50%}

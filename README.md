@@ -74,6 +74,8 @@ Consulte el [modelo y los formatos](SIMULADOR.md) y la [evaluación de drenaje](
 
 El terreno es **ANADEM v1.0**, en una grilla de **1.226 filas × 1.452 columnas**, con **1.780.152 celdas válidas** de 30 m, **1.602,14 km²** y CRS **EPSG:32720** (WGS 84 / UTM 20S). La cota se expresa en metros respecto de EGM2008. El dominio computacional es toda la grilla. El área de interés es una máscara urbana y periurbana para consultar indicadores; no recorta el cálculo. La región de lluvia determina qué celdas reciben agua y puede ser el dominio, la serranía o el área urbana. La región de lluvia urbana y el área de interés no son la misma máscara.
 
+La modalidad **Calles urbanas** requiere preparar la red local una vez. Consulta [preparación, modelo y pruebas](IMPLEMENTACION_ESCORRENTIA_URBANA.md). La máscara vial es independiente de la lluvia seleccionada.
+
 Los rásteres no viajan con Git. La [guía de datos](docs/datos.md) indica cómo obtener el recorte oficial, reconstruir los derivados y comprobar la grilla.
 
 ## Instalación con Docker Compose

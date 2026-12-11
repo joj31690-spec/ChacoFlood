@@ -24,7 +24,7 @@ from uuid import UUID, uuid4
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, HTTPException, Query, Request
-from fastapi.responses import Response
+from fastapi.responses import Response, FileResponse
 import numpy as np
 from PIL import Image
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
@@ -43,6 +43,8 @@ from .deployment import (MODE, REMOTE, check_allocation, infrastructure_snapshot
                          mpi_hosts, probe, worker_probe)
 from .performance import allocation_problem, compare, identity, positive, scenario_work, SCOPE
 from . import alternatives as screening
+from . import urban
+from .urban import UrbanOptions
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = Path(os.environ.get('CHACOFLOOD_DATA', ROOT/'data')).resolve()
@@ -107,12 +109,14 @@ class Scenario(BaseModel):
     temporal: bool = True
     sources: bool = True
     images: bool = True
+    urban: UrbanOptions | None = None
 
     @model_validator(mode='after')
     def consistent(self):
+        step = self.urban.max_dt_s if self.urban else self.dt_s
         if self.profile == 'complete':
             self.vectors = self.transit = self.temporal = self.sources = self.images = True
-            self.save_s = self.save_s or max(120, math.ceil(self.dt_s))
+            self.save_s = self.save_s or max(120, math.ceil(step))
         elif self.profile in ('performance','alternatives'):
             self.save_s = 0
             self.vectors = self.transit = False
@@ -121,9 +125,9 @@ class Scenario(BaseModel):
                 self.sources = False
         if self.rain_minutes > self.total_minutes:
             raise ValueError('La lluvia no puede durar más que el escenario.')
-        if self.total_minutes*60 < .001 or self.total_minutes*60/self.dt_s > 3600:
+        if self.total_minutes*60 < .001 or (not self.urban and self.total_minutes*60/step > 3600):
             raise ValueError('Ajusta la duración o el paso temporal. Se permiten hasta 3.600 pasos.')
-        if self.save_s and self.save_s < self.dt_s:
+        if self.save_s and self.save_s < step:
             raise ValueError('El intervalo de guardado debe ser igual o mayor al paso temporal.')
         if self.mode == 'sequential' and (self.ranks, self.threads) != (1,1):
             raise ValueError('La modalidad secuencial usa un proceso y un hilo.')
@@ -219,6 +223,8 @@ def finish(directory, grid, ring, threshold, measurements=None):
     analysis = load_json(result/'analysis.json')
     labels = np.memmap(result/'regions.u8', mode='r', dtype='u1', shape=mask.shape)
     area = grid['cell_m']**2
+    urban_run = load_json(result/'urban.json') if (result/'urban.json').is_file() else None
+    residual = np.memmap(result/'residual-area.f64',dtype='<f8',mode='r',shape=mask.shape)[mask] if urban_run else None
     valid = np.isfinite(raster_depth(directory, len(frames)-1, len(frames), grid))
     region = analysis['region']
     exposed = valid if region < 0 else valid & (labels == region)
@@ -227,10 +233,12 @@ def finish(directory, grid, ring, threshold, measurements=None):
     source_budget = read_csv(result/'sources.csv') if analysis['sources'] else []
     for i, frame in enumerate(frames):
         depth = raster_depth(directory, i, len(frames), grid)[mask]
-        depth = depth[np.isfinite(depth)]
-        frame['aoi'] = (dict(stored_m3=float(depth.sum(dtype=np.float64)*area), max_m=float(depth.max()),
-                             flood_m2=int(np.count_nonzero(depth >= threshold))*area,
-                             rain_m3=frame['rain_m3']*aoi_exposed/exposed_cells) if depth.size else None)
+        valid_depth = np.isfinite(depth)
+        depth = depth[valid_depth]
+        areas = residual[valid_depth] if urban_run else None
+        frame['aoi'] = (dict(stored_m3=float(np.dot(depth.astype('f8'),areas)) if urban_run else float(depth.sum(dtype=np.float64)*area),
+                             max_m=float(depth.max()), flood_m2=float(areas[depth>=threshold].sum()) if urban_run else int(np.count_nonzero(depth >= threshold))*area,
+                             rain_m3=frame['rain_m3']*aoi_exposed/exposed_cells if exposed_cells else 0) if depth.size else None)
         if source_budget:
             frame['source_budget'] = source_budget[i*4:i*4+4]
             if frame['aoi'] is not None:
@@ -267,7 +275,20 @@ def finish(directory, grid, ring, threshold, measurements=None):
                                            layers=layers, aoi_ring=ring, scenario=scenario,
                                             simultaneous=load_json(result/'simultaneous.json') if (result/'simultaneous.json').exists() else None,
                                             reference_id=metadata.get('reference_id'), replay_of=metadata.get('replay_of'),
-                                             drainage=drainage, drainage_summary=details)
+                                              drainage=drainage, drainage_summary=details)
+    if urban_run:
+        urban_run.update(metadata['urban_network'])
+        urban_run['frames'] = read_csv(result/'road-frames.csv')
+        geo = urban.geometry(urban.archive(RESULTS,None,urban_run['geometry'],'geojson'),urban_run['geometry'])
+        lens = np.array([f['properties']['length_m'] for f in geo['features'] if 'length_m' in f['properties']])
+        urban_run['total_length_m'] = float(lens.sum())
+        peak = urban.numeric(result,'road-peak',urban_run['controls'])
+        duration = urban.numeric(result,'road-duration',urban_run['controls'])
+        urban_run['event_length_m'] = None if peak is None else float(lens[peak[:len(lens)]>=threshold].sum())
+        urban_run['event_segments'] = None if peak is None else int(np.count_nonzero(peak[:len(lens)]>=threshold))
+        urban_run['max_depth_m'] = None if peak is None else float(peak.max())
+        urban_run['max_duration_s'] = None if duration is None else float(duration.max())
+        payload['urban'] = urban_run
     if measurements:
         payload['performance'] = performance_for(directory, payload, measurements)
     save_json(directory/'result.json', payload)
@@ -405,11 +426,31 @@ async def execute(directory, state, p, dem, cfg, original=None):
                 raise RuntimeError('Se detuvo el servicio antes de iniciar el motor.')
             args = [program(p.mode), raw, directory/'output', grid['rows'], grid['cols'], grid['cell_m'],
                     p.rain_mm_h, p.rain_minutes*60, p.total_minutes*60, p.loss_pct, p.initial_m,
-                    p.k, p.dt_s, p.save_s, p.stage_m if p.boundary == 'stage' else p.boundary, p.threads]
+                     p.k, p.urban.max_dt_s if p.urban else p.dt_s, p.save_s,
+                     p.stage_m if p.boundary == 'stage' else p.boundary, p.threads]
             args += ['--mask', mask, '--region', p.rain_region]
             args += [f'--{option}' for option in ('vectors','transit','temporal','sources') if getattr(p,option)]
             aoi = contract = None
-            if p.temporal:
+            if p.urban:
+                if original:
+                    manifest = original[1]['urban']
+                    state['urban_network'] = {k:manifest[k] for k in ('network','geometry','terrain','osm','mask','version','graph')}
+                    net = urban.archive(RESULTS,None,manifest['network'],'txt')
+                    urban.archive(RESULTS,None,manifest['geometry'],'geojson')
+                else:
+                    manifest, files = urban.bundle(DATA,p.urban)
+                    state['urban_network'] = manifest
+                    net = urban.archive(RESULTS,*files['txt'],'txt')
+                    urban.archive(RESULTS,*files['geojson'],'geojson')
+                if grid['terrain_sha256'] != manifest['terrain']:
+                    raise RuntimeError('La red vial corresponde a otro terreno. Regenera la red y verifica el DEM.')
+                args += ['--urban-network',net,'--urban-dv',p.urban.dv,'--urban-dx',p.urban.dx]
+                if p.urban.elevation=='bilinear': args += ['--urban-bilinear']
+                if not p.urban.limited_contacts: args += ['--urban-open-contacts']
+                blocks = cfg.get('urban_blocks',{}).get(str(p.ranks))
+                if blocks:
+                    args.insert(16,','.join(map(str,blocks)))
+            if p.temporal and not p.urban:
                 aoi = Path(tmp)/'aoi.u8'
                 await asyncio.to_thread(lambda: polygon_mask(ring,grid).astype('u1').tofile(aoi))
                 args += ['--aoi-mask',aoi]
@@ -525,6 +566,7 @@ def available():
                 rows = source.height
         domains.append(dict(id=k,label=v['label'],available=rows is not None,rows=rows))
     return dict(domains=domains,
+                urban_available=(Path(os.environ.get('CHACOFLOOD_URBAN',DATA/'urban/generated'))/'manifest.json').is_file(),
                 modes=[dict(id=k,label=v,available=ready(k)) for k,v in MODES.items()],
                 visible_cpus=len(resources['affinity']), resources=resources, threshold_m=THRESHOLDS[0], max_frames=cfg['max_frames'],
                 defaults=Scenario(profile='complete').model_dump())
@@ -557,6 +599,10 @@ def validate_run(p, cfg):
     if not entry:
         raise HTTPException(422, 'Dominio no configurado.')
     dem = DATA/entry['dem']
+    if p.urban:
+        manifest,_ = urban.bundle(DATA,p.urban)
+        if p.domain!='yacuiba':
+            raise HTTPException(422,'La red vial solo está disponible con el DEM Yacuiba.')
     if not dem.is_file() or not (DATA/'metadata/terrain.json').is_file():
         raise HTTPException(503, 'El terreno no está preparado.')
     with open_raster(dem) as src:
@@ -582,13 +628,15 @@ def validate_resources(p,cfg,rows,cols,cell):
             raise HTTPException(503,str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(422,str(exc)) from exc
-    if p.dt_s > cell**2/(4*p.k):
+    if not p.urban and p.dt_s > cell**2/(4*p.k):
         raise HTTPException(422, 'El paso temporal excede el límite A/(4k).')
     frame_count = math.ceil(p.total_minutes*60/p.save_s)+1 if p.save_s else 1
     fields = frame_count*(1+3*p.vectors+4*p.sources)+2+p.transit+4*p.temporal
     if frame_count > cfg['max_frames']:
         raise HTTPException(422, f'Aumenta el intervalo de guardado. Se permiten hasta {cfg["max_frames"]} instantes.')
-    return (fields*4+1)*rows*cols + 2097152
+    extra = (8*rows*cols + (frame_count*(2*10000+3*10000*p.vectors+40000*p.sources)+40000*p.temporal)*8
+             + 8*1024**2) if p.urban else 0
+    return (fields*4+1)*rows*cols + 2097152 + extra
 
 
 @router.post('', status_code=202)
@@ -602,7 +650,8 @@ def storage(cfg, estimate=None):
     # Preserve the quota's original accounting: logical bytes of direct output files.
     used = sum(f.stat().st_size for f in RESULTS.glob('*/output/*')
                if not f.is_symlink() and not f.parent.is_symlink()
-               and not f.parent.parent.is_symlink() and f.is_file())
+                and not f.parent.parent.is_symlink() and f.is_file())
+    used += sum(f.stat().st_size for f in (RESULTS/'.urban').glob('*') if f.is_file() and not f.is_symlink())
     disk = shutil.disk_usage(RESULTS)
     remaining = max(0, cfg['max_results_bytes'] - used)
     reserve = cfg.get('disk_reserve_bytes', RESERVE_BYTES)
@@ -644,7 +693,7 @@ def start_run(p, dem, cfg, estimate, original=None, *, batch_owned=False, **extr
     directory = RESULTS/run_id
     directory.mkdir()
     state = dict(id=run_id, status='running', created_at=datetime.now(timezone.utc).isoformat(),
-                 scenario=p.model_dump(), **extra)
+                 scenario=p.model_dump(exclude={'urban'} if p.urban is None else None), **extra)
     save_json(directory/'status.json', state)
     active = run_id
     task = asyncio.create_task(execute(directory,state,p,dem,cfg,original))
@@ -927,9 +976,11 @@ def result_for(run_id: UUID):
 def reference_inputs(run_id):
     directory,result = completed(run_id)
     state = state_for(directory)
+    if result.get('urban'):
+        raise HTTPException(422,'La evaluación de drenaje requiere una referencia territorial. No está disponible para calles urbanas.')
     if result.get('drainage') or state.get('drainage'):
         raise HTTPException(422,'Selecciona una simulación sin drenaje como referencia.')
-    if Scenario.model_fields.keys() - state['scenario'].keys() - {'profile'} or result.get('scenario') != state['scenario']:
+    if Scenario.model_fields.keys() - state['scenario'].keys() - {'profile','urban'} or result.get('scenario') != state['scenario']:
         raise HTTPException(422,'La configuración guardada de la referencia está incompleta o no coincide.')
     return snapshot_inputs(directory,result)
 
@@ -949,7 +1000,7 @@ def reproducible(run_id):
     directory,result = snapshot_inputs(*completed(run_id))
     state = state_for(directory)
     params = state['scenario']
-    if Scenario.model_fields.keys() - params.keys() - {'profile'}:
+    if Scenario.model_fields.keys() - params.keys() - {'profile','urban'}:
         raise HTTPException(422, 'La configuración guardada está incompleta. No se puede reproducir sin asumir parámetros.')
     if result.get('scenario') != params or result.get('drainage') != state.get('drainage'):
         raise HTTPException(409, 'Los metadatos guardados no coinciden.')
@@ -959,6 +1010,53 @@ def reproducible(run_id):
             raise HTTPException(409,'Falta la referencia de drenaje original.')
         reference_inputs(UUID(ref))
     return (directory,result),state
+
+
+@router.get('/urban/network')
+def urban_network():
+    info, files = urban.bundle(DATA,urban.UrbanOptions())
+    path,digest=files['geojson']
+    urban.geometry(path,digest)
+    return FileResponse(path,media_type='application/geo+json',headers={'ETag':f'"{info["geometry"]}"'})
+
+
+@router.get('/{run_id}/urban/geometry')
+def run_geometry(run_id: UUID):
+    _,result = completed(run_id)
+    if not result.get('urban'):
+        return urban_network()
+    key=result['urban']['geometry']
+    path=urban.archive(RESULTS,None,key,'geojson')
+    return FileResponse(path,media_type='application/geo+json',headers={'Cache-Control':'private, max-age=86400, immutable','ETag':f'"{key}"'})
+
+
+@router.get('/{run_id}/urban/event')
+def urban_event(run_id: UUID):
+    directory,result=completed(run_id)
+    if not result.get('urban'):
+        raise HTTPException(404,'La corrida no incluye indicadores hidráulicos viales.')
+    return urban.event(directory/'output',result['urban'])
+
+
+@router.get('/{run_id}/urban/frames/{frame}')
+def urban_frame(run_id: UUID, frame: int):
+    directory,result=completed(run_id)
+    if not 0<=frame<len(result['frames']):
+        raise HTTPException(404,'Instante no disponible.')
+    if result.get('urban'):
+        return urban.frame(directory/'output',result,frame)
+    _,files=urban.bundle(DATA,urban.UrbanOptions())
+    geom=urban.geometry(*files['geojson'])
+    if (result['grid']['rows'],result['grid']['cols'],result['grid']['affine'],result['grid']['crs']) != (1226,1452,[30,0,402840,0,-30,7583700],'EPSG:32720') or not geom.get('exposure'):
+        raise HTTPException(422,'No hay intersección ráster–vías preparada para esta grilla.')
+    h=raster_depth(directory,frame,len(result['frames']),result['grid']).reshape(-1)
+    means=[]
+    for fragments in geom['exposure']:
+        num=den=0.
+        for cell,le in fragments:
+            if np.isfinite(h[cell]): num+=float(h[cell])*le; den+=le
+        means.append(num/den if den else None)
+    return dict(depth=means, exposure=True)
 
 
 @router.get('/{run_id}/configuration')
@@ -1748,6 +1846,34 @@ def image(run_id: UUID, frame: int):
     return Response(data, media_type='image/png', headers={'Cache-Control':'public, max-age=31536000, immutable'})
 
 
+# Fixed display classes shared with frontend/src/flow-legend.tsx (m³/s).
+ACTIVITY_BREAKS = (0., .01, .1, 1., 10.)
+ACTIVITY_COLORS = ('#a8d6cb','#7cbdaf','#509f93','#2c8077','#155d57')
+
+
+@lru_cache(maxsize=8)
+def activity_png(directory, frame, rows, cols, affine, crs, bounds, has_interval):
+    activity = field(directory,dict(rows=rows,cols=cols),'activity',frame)
+    category = classify(activity, ACTIVITY_BREAKS)
+    category[~np.isfinite(activity) | (activity <= 0)] = 0
+    if not has_interval:
+        category.fill(0)
+    return encode_categories(category,affine,crs,bounds,ACTIVITY_COLORS)
+
+
+@router.get('/{run_id}/frames/{frame}/intensity.png')
+def intensity_image(run_id: UUID, frame: int):
+    directory, result, grid = frame_for(run_id,frame)
+    analysis = result.get('analysis',{})
+    if result.get('urban') or not analysis.get('vectors') or not analysis.get('images',True):
+        raise HTTPException(404,'Ráster de intensidad no disponible para esta ejecución.')
+    times = result['frames']
+    has_interval = times[frame]['time_s'] > (times[frame-1]['time_s'] if frame else 0)
+    data = activity_png(directory,frame,grid['rows'],grid['cols'],tuple(grid['affine']),
+                        grid['crs'],tuple(result['web_bounds']),has_interval)
+    return Response(data,media_type='image/png',headers={'Cache-Control':'public, max-age=31536000, immutable'})
+
+
 @lru_cache(maxsize=12)
 def analysis_png(directory, name, frame, rows, cols, affine, crs, bounds):
     grid = dict(rows=rows,cols=cols)
@@ -1928,8 +2054,8 @@ def sample(run_id: UUID, frame: int, lat: float = Query(ge=-90,le=90), lon: floa
             depth = float(raster_depth(directory,frame,len(result['frames']),grid)[r,c])
             if math.isfinite(depth):
                 analysis = result.get('analysis',{})
-                data = dict(depth_m=depth, lat=lat, lon=lon, time_s=result['frames'][frame]['time_s'],
-                            volume_m3=depth*grid['cell_m']**2)
+                ar = float(np.memmap(directory/'output/residual-area.f64',dtype='<f8',mode='r',shape=(grid['rows'],grid['cols']))[r,c]) if result.get('urban') else grid['cell_m']**2
+                data = dict(depth_m=depth, lat=lat, lon=lon, time_s=result['frames'][frame]['time_s'], volume_m3=depth*ar)
                 if analysis.get('sources'):
                     volumes = [float(field(directory,grid,f'source{s}',frame)[r,c]) for s in range(4)]
                     total = sum(volumes)

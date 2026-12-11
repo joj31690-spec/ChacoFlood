@@ -65,7 +65,7 @@ export function useDrainage(sim: Simulation) {
   const [restrictAoi,setRestrictAoi] = useState(false);
   const [preview,setPreview] = useState<{key:string; data?:Geometry; error?:string}>();
   const [requested,setRequested] = useState<{id:string; replay:boolean}>();
-  const references = sim.history.filter(r => !r.drainage);
+  const references = sim.history.filter(r => !r.drainage && !r.scenario.urban);
   const reference = references.find(r => r.id === referenceId) ?? references[0];
   const targetUrl = reference && targetBounds ? `${root}/${reference.id}/drainage/target?${new URLSearchParams(
     Object.fromEntries(['w','s','e','n'].map((k,i)=>[k,String(targetBounds[i])]))

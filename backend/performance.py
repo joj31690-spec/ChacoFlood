@@ -16,6 +16,9 @@ def scenario_work(scenario, grid, result, inputs, source):
     physical = {k:v for k,v in scenario.items() if k not in EXECUTION}
     if physical['boundary'] != 'stage':
         physical.pop('stage_m',None)
+    network = result.get('urban')
+    if network:
+        physical.update(urban_input={k:network[k] for k in ('network','geometry','mask','terrain','effective_dt_s','stable_dt_s','substeps')})
     return dict(**physical, engine_source=source,
                 grid={k:grid[k] for k in ('rows','cols','cell_m','affine','crs')},
                 terrain=inputs['terrain'], rain_mask=inputs['rain_mask'], aoi_mask=inputs['aoi_mask'],

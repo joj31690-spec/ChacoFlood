@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { bytes, json, ManageResults } from './results';
 import type { Space } from './results';
 import { PerformanceComparison, ReplaySaved } from './performance';
+import {urbanDefaults} from './urban';
+import type {UrbanOptions, UrbanResult} from './urban';
 
 export type Mode = 'sequential' | 'openmp' | 'mpi' | 'hybrid';
 type Execution = Pick<Scenario,'mode'|'ranks'|'threads'>;
@@ -15,21 +17,23 @@ export type Scenario = {
   initial_m: number; k: number; dt_s: number; save_s: number; stage_m: number;
   boundary: 'free' | 'closed' | 'stage'; domain: string; mode: Mode; ranks: number; threads: number;
   rain_region: 'all' | 'highlands' | 'urban'; vectors: boolean; transit: boolean; temporal: boolean; sources: boolean; images: boolean;
+  urban?:UrbanOptions|null;
 };
 type Option<T> = { id: T; label: string; available: boolean };
 type Deployment = 'native'|'compose'|'multi-vm';
 const deploymentNames:Record<Deployment,string> = {native:'Entorno nativo local',compose:'Contenedores en una sola máquina', 'multi-vm':'Despliegue configurado para máquinas independientes'};
 type Resources = { logical_cpus:number; affinity:number[]; cpu_quota:number|null; recommended:number; mpi_slots:number|null; rank_limit:number; threads_limit:number; app_max_ranks:number; app_max_threads:number; memory_available:number|null; deployment?:Deployment; mpi_error?:string|null };
 type NodeStatus = {host:string;slots:number;status:'ready'|'unavailable';error?:string;resources?:{node_cpus:number}};
-type Config = { domains: (Option<string>&{rows:number|null})[]; modes: Option<Mode>[]; defaults: Scenario; visible_cpus: number; threshold_m: number; resources:Resources };
+type Config = { domains: (Option<string>&{rows:number|null})[]; modes: Option<Mode>[]; defaults: Scenario; visible_cpus: number; threshold_m: number; resources:Resources;urban_available?:boolean };
 export type Run = { id: string; status: 'running' | 'processing' | 'complete' | 'failed'; scenario: Scenario; name?:string; created_at?:string; application_s?:number; error?: string; reference_id?:string; replay_of?:string; drainage?:import('./drainage').Geometry };
 type Metrics = { max_m: number; flood_m2: number; stored_m3: number; rain_m3: number; source_m3?: number[] };
 export type Frame = Metrics & { time_s: number; initial_m3: number; infiltration_m3: number; external_m3: number;
   boundary_m3: number; residual_m3: number; mpi_crossing_m3: number; aoi: Metrics | null };
 export type Rank = { rank: number; role: string; host: string; start_row: number; rows: number; cols: number; cells: number;
-  threads: number; steps: number; compute_s: number; load_s: number; prepare_s: number; halo_s: number; gather_s: number; write_s: number; crossing_m3: number; drain_comm_s?:number; rss_kib?:number|null; affinity?:number[] };
+  threads: number; steps: number; compute_s: number; load_s: number; prepare_s: number; halo_s: number; gather_s: number; write_s: number; crossing_m3: number; drain_comm_s?:number; rss_kib?:number|null; affinity?:number[];road_controls?:number;directed_arcs?:number;cross_rank_arcs?:number };
 export type Result = { frames: Frame[]; ranks: Rank[]; bounds: [number,number,number,number];
   deployment?:Deployment;
+  urban?:UrbanResult;
   assessment?: import('./drainage').Assessment;
   detailed_check?: Record<string,boolean>;
   domain_ring: [number,number][]; threshold_m: number; palette: string[]; breaks_m: number[];
@@ -48,7 +52,7 @@ export const root = '/api/simulations';
 export const number = (v: number, digits = 2) => new Intl.NumberFormat('es-BO', { maximumFractionDigits: digits }).format(v);
 export const timestamp = (s: number) => `${number(s/60, 2)} min`;
 export const modeName = (m: Mode) => ({ sequential:'Secuencial', openmp:'OpenMP', mpi:'OpenMPI', hybrid:'Híbrida' }[m]);
-export const runTitle = (r:Run) => r.name || `${r.drainage ? 'Drenaje · ' : ''}${modeName(r.scenario.mode)} · ${regionNames[r.scenario.rain_region ?? 'all']} · ${number(r.scenario.rain_mm_h)} mm/h · ${r.id.slice(0,6)}`;
+export const runTitle = (r:Run) => r.name ? `${r.scenario.urban?'Calles urbanas · ':''}${r.name}` : `${r.drainage ? 'Drenaje · ' : r.scenario.urban?'Calles urbanas · ':''}${modeName(r.scenario.mode)} · ${regionNames[r.scenario.rain_region ?? 'all']} · ${number(r.scenario.rain_mm_h)} mm/h · ${r.id.slice(0,6)}`;
 const busy = (run?: Run) => run?.status === 'running' || run?.status === 'processing';
 export function resourceLimits(config:Config|undefined,s:Scenario|undefined,rows?:number) {
   if (!config || !s) return;
@@ -259,8 +263,18 @@ export function RunStatus({sim}: {sim:Simulation}) {
 
 export function ScenarioForm({sim,onProcessing}: {sim:Simulation;onProcessing:()=>void}) {
   const { scenario: s, config } = sim;
+  const remembered=useRef(urbanDefaults);
+  function alter<K extends keyof UrbanOptions>(key:K,value:UrbanOptions[K]) {
+    if(!s?.urban)return;
+    remembered.current={...s.urban,[key]:value};
+    sim.setScenario({...s,urban:remembered.current});
+  }
   return <section><h2>Escenario de lluvia para ejecutar</h2>{s && config ?
     <form className="scenario" onSubmit={e => { e.preventDefault(); void sim.launch(); }}>
+      <label className="field">Modelo de circulación<select value={s.urban?'urban':'territorial'} onChange={e=>sim.setScenario({...s,urban:e.target.value==='urban'?remembered.current:null})}>
+        <option value="territorial">Territorial</option><option value="urban" disabled={!config.urban_available}>Calles urbanas</option>
+      </select></label>
+      {!config.urban_available&&<p className="muted">La red vial no está preparada en este entorno.</p>}
       <Numeric sim={sim} name="rain_mm_h" label="Intensidad (mm/h)" min={0} max={500} />
       <Numeric sim={sim} name="rain_minutes" label="Duración de lluvia (min)" min={0} max={180} />
       <Numeric sim={sim} name="total_minutes" label="Duración total (min)" min={.001} max={180} />
@@ -271,7 +285,7 @@ export function ScenarioForm({sim,onProcessing}: {sim:Simulation;onProcessing:()
       <label className="field">Perfil de ejecución<select value={s.profile ?? 'custom'} onChange={e=>{
         const profile = e.target.value as Scenario['profile'];
         sim.setScenario({...s,profile,sources:profile==='complete'});
-      }}><option value="complete">Simulación completa</option><option value="performance">Rendimiento</option><option value="alternatives">Evaluación de alternativas</option><option value="custom">Personalizado</option></select></label>
+       }}><option value="complete">Simulación completa</option><option value="performance">Rendimiento</option><option value="alternatives">{s.urban?'Evaluación ligera':'Evaluación de alternativas'}</option><option value="custom">Personalizado</option></select></label>
       <p className="muted" aria-live="polite">{profileInfo[s.profile ?? 'custom']}</p>
       {s.profile==='alternatives' && <label className="base"><input type="checkbox" checked={s.sources} onChange={e=>sim.setScenario({...s,sources:e.target.checked})}/> Conservar procedencia final (cuatro matrices adicionales)</label>}
       <details className="advanced"><summary>Parámetros avanzados</summary>
@@ -283,8 +297,12 @@ export function ScenarioForm({sim,onProcessing}: {sim:Simulation;onProcessing:()
         <Help label="la profundidad inicial">Es la lámina de agua con la que empiezan las celdas válidas, antes de aplicar la lluvia.</Help>
         <Numeric sim={sim} name="k" label="Conductancia (m²/s)" min={.000001} max={100} />
         <Help label="la conductancia">Regula el intercambio de agua entre celdas. Es un parámetro experimental del modelo, no una propiedad hidráulica local calibrada.</Help>
-        <Numeric sim={sim} name="dt_s" label="Paso temporal (s)" min={.1} max={300} />
-        <Help label="el paso temporal">Es el intervalo que usa el motor para actualizar numéricamente la simulación.</Help>
+         {s.urban?<><label className="field">Fracción efectiva del ancho<select value={s.urban.width} onChange={e=>alter('width',Number(e.target.value) as UrbanOptions['width'])}><option value="0.5">0,50</option><option value="0.7">0,70</option><option value="0.9">0,90</option></select></label>
+           {([['dv','Conductancia vial (m²/s)',.001,10],['dx','Conductancia de intercambio (m²/s)',.001,10],['max_dt_s','Paso máximo solicitado (s)',.01,300]] as const).map(([k,label,min,max])=><label key={k} className="field">{label}<input type="number" min={min} max={max} step="any" required value={s.urban?.[k]} onChange={e=>alter(k,e.target.valueAsNumber)}/></label>)}
+           <label className="field">Elevación vial<select value={s.urban.elevation} onChange={e=>alter('elevation',e.target.value as UrbanOptions['elevation'])}><option value="length">Media por longitud</option><option value="bilinear">Interpolación bilineal</option></select></label>
+           <label className="base"><input type="checkbox" checked={s.urban.limited_contacts} onChange={e=>alter('limited_contacts',e.target.checked)}/> Restringir contactos en celdas con edificios registrados</label>
+           <p className="muted">Anchos y conductancias son supuestos. El motor calcula el subpaso estable; el guardado no cambia la integración.</p></>:<><Numeric sim={sim} name="dt_s" label="Paso temporal (s)" min={.1} max={300} />
+           <Help label="el paso temporal">Es el intervalo que usa el motor para actualizar numéricamente la simulación.</Help></>}
         {(!s.profile || s.profile==='custom' || s.profile==='complete') && <Numeric sim={sim} name="save_s" label="Guardar cada (s; 0 = solo final en personalizado)" min={0} max={10800} step={1} />}
         <Help label="la frecuencia de guardado">Indica cada cuántos segundos se conservan resultados para visualizar. Guardar menos instantes no implica ejecutar menos pasos numéricos. En Simulación completa, 0 usa el intervalo automático; Rendimiento y Evaluación de alternativas guardan solo el estado final.</Help>
         <label className="field">Borde del dominio<select value={s.boundary} onChange={e => sim.setScenario({...s,boundary:e.target.value as Scenario['boundary']})}>
@@ -358,11 +376,11 @@ export function Indicators({frame, result, run, aoi, setAoi}: {frame:Frame; resu
       <div className="segments" role="group" aria-label="Área de las estadísticas"><button aria-pressed={!aoi} onClick={() => setAoi(false)}>Dominio</button>
         <button aria-pressed={aoi && !!frame.aoi} disabled={!frame.aoi} onClick={() => setAoi(true)}>Área de interés</button></div></div>
     <dl className="indicators">{values.map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-    <p className="muted">Superficie calculada con profundidades de {number(result.threshold_m)} m o más. La salida se mide en el borde del dominio.</p>
+    <p className="muted">Superficie calculada con profundidades de {number(result.threshold_m)} m o más. La salida se mide en el borde del dominio. {result.urban && (aoi?'Los indicadores del área de interés corresponden al terreno residual.':'La superficie y la profundidad de esta tabla corresponden al terreno residual. El balance incluye el volumen vial.')}</p>
     {aoi && frame.aoi?.source_m3 && (() => {
       const volumes = frame.aoi.source_m3;
       const total = volumes.reduce((sum,v) => sum+v,0);
-      return total >= 1e-6 && <p className="muted">Procedencia del agua almacenada en el área de interés: {Object.values(sourceNames).map((name,i) => `${name} ${number(100*volumes[i]/total,1)} %`).join(' · ')}.</p>;
+      return total >= 1e-6 && <p className="muted">Procedencia del agua almacenada en {result.urban?'el terreno residual del área de interés':'el área de interés'}: {Object.values(sourceNames).map((name,i) => `${name} ${number(100*volumes[i]/total,1)} %`).join(' · ')}.</p>;
     })()}
     {result.rain && <details className="balance"><summary>Precipitación del evento</summary>
       <p>{regionNames[result.rain.region]} · {number(result.rain.area_m2/1e6,3)} km² expuestos.</p>

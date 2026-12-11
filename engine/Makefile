@@ -3,7 +3,7 @@ CPPFLAGS += -Iinclude
 MPICXX ?= mpic++
 
 .PHONY: all check check-mpi simulators check-simulation
-SIM_DEFS = -DCHACO_SOURCE_REV='"$(shell sha256sum src/simulate.cpp include/runoff.hpp | sha256sum | cut -d' ' -f1)"' -DCHACO_BUILD_FLAGS='"$(CPPFLAGS) $(CXXFLAGS)"'
+SIM_DEFS = -DCHACO_SOURCE_REV='"$(shell sha256sum src/simulate.cpp include/runoff.hpp include/urban.hpp | sha256sum | cut -d' ' -f1)"' -DCHACO_BUILD_FLAGS='"$(CPPFLAGS) $(CXXFLAGS)"'
 all: build/validate build/validate-omp
 
 build:
@@ -28,13 +28,13 @@ check-mpi: build/mpi-smoke
 
 simulators: build/simulate build/simulate-omp build/simulate-mpi
 
-build/simulate: src/simulate.cpp include/runoff.hpp Makefile | build
+build/simulate: src/simulate.cpp include/runoff.hpp include/urban.hpp Makefile | build
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(SIM_DEFS) $< -o $@
 
-build/simulate-omp: src/simulate.cpp include/runoff.hpp Makefile | build
+build/simulate-omp: src/simulate.cpp include/runoff.hpp include/urban.hpp Makefile | build
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(SIM_DEFS) -fopenmp $< -o $@
 
-build/simulate-mpi: src/simulate.cpp include/runoff.hpp Makefile | build
+build/simulate-mpi: src/simulate.cpp include/runoff.hpp include/urban.hpp Makefile | build
 	$(MPICXX) $(CPPFLAGS) $(CXXFLAGS) $(SIM_DEFS) -DOMPI_SKIP_MPICXX -DCHACO_MPI -fopenmp $< -o $@
 
 PYTHON ?= ../.venv/bin/python

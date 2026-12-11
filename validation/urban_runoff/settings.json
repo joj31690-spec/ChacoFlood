@@ -1,0 +1,13 @@
+{
+  "source_bbox_wsen": [-63.72, -22.06, -63.64, -21.97],
+  "street_mask_wgs84": [[-63.702,-22.042],[-63.688,-22.052],[-63.673,-22.046],[-63.673,-22.034],[-63.664,-22.028],[-63.652,-22.012],[-63.650,-22.000],[-63.654,-21.987],[-63.667,-21.987],[-63.683,-22.002],[-63.697,-22.012],[-63.702,-22.027],[-63.702,-22.042]],
+  "pilot_center_dem_row_col": [542, 953],
+  "pilot_reference_run": "d627b66ca55d4a58801703ddad84b455",
+  "pilot_radius_m": 450,
+  "min_target_length_m": 12,
+  "max_target_length_m": 60,
+  "lane_width_m": 3,
+  "effective_width_fraction": 0.7,
+  "class_widths_m": {"motorway": 7, "trunk": 8, "primary": 8, "secondary": 7, "tertiary": 6, "unclassified": 5, "residential": 6, "living_street": 4, "service": 4, "track": 3, "road": 4, "pedestrian": 4},
+  "hypothetical_width_range_m": [2, 30]
+}

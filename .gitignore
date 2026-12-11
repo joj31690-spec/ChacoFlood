@@ -10,6 +10,7 @@ frontend/dist/
 engine/build/
 data/raw/
 data/processed/
+data/urban/generated/
 /results/
 .env
 .env.*

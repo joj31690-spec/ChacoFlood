@@ -165,7 +165,7 @@ export function PerformanceComparison({sim}: {sim:Simulation}) {
         <p>Compilación: {r.performance?.build.compiler || 'No registrada'} {r.performance?.build.flags && `· ${r.performance.build.flags}`}.</p>
         <p title={r.performance?.scenario_hash ?? ''}>ID del escenario: {r.performance?.scenario_hash?.slice(0,12) ?? 'No registrado'}. Tráfico MPI en bytes: No medido.</p>
         {r.performance?.environment && <details><summary>Entorno registrado</summary><dl className="sample">{Object.entries(r.performance.environment).map(([k,v])=><div key={k}><dt>{label(k)}</dt><dd>{v==null?'No registrado':typeof v==='object'?JSON.stringify(v):String(v)}</dd></div>)}</dl></details>}
-        <ul>{r.ranks.map(rank=><li key={rank.rank}>Rank {rank.rank}, {rank.host}: afinidad {rank.affinity?.join(', ') || 'no registrada'}; RSS pico del proceso {rank.rss_kib==null?'No medido':bytes(rank.rss_kib*1024)}; halos {seconds(rank.halo_s)}; consolidación {seconds(rank.gather_s)}; escritura y estadísticas {seconds(rank.write_s)}.</li>)}</ul>
+        <ul>{r.ranks.map(rank=><li key={rank.rank}>Rank {rank.rank}, {rank.host}: afinidad {rank.affinity?.join(', ') || 'no registrada'}; RSS pico del proceso {rank.rss_kib==null?'No medido':bytes(rank.rss_kib*1024)}; halos {seconds(rank.halo_s)}; consolidación {seconds(rank.gather_s)}; escritura y estadísticas {seconds(rank.write_s)}.{rank.road_controls!=null&&` ${rank.cells} celdas, ${rank.road_controls} controles viales, ${rank.directed_arcs} conexiones dirigidas, ${rank.cross_rank_arcs} contactos de frontera por rank.`}</li>)}</ul>
       </details>)}</details>
     </>}
     <details className="balance"><summary>Cómo se miden los tiempos y la eficiencia</summary>
